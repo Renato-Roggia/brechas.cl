@@ -1,0 +1,17 @@
+<ul role="list">
+  <slot />
+</ul>
+
+<style>
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid;
+  }
+
+  ul > :global(li) {
+    padding-block: var(--space-5);
+    border-block-end: 1px solid var(--border);
+  }
+</style>

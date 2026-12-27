@@ -1,0 +1,116 @@
+---
+import { categoryLabels } from "../../registry/presentation";
+import type { PublicIncident, PublicSource } from "../../registry/public";
+import EvidenceRow from "./EvidenceRow.astro";
+
+interface Props {
+  incident: PublicIncident;
+  sources: PublicSource[];
+}
+
+const { incident, sources } = Astro.props;
+const factLabels = {
+  personal_data_breach: "Brecha de datos personales",
+  impact_in_chile: "Impacto en Chile",
+};
+const facts = Map.groupBy(incident.facts, ({ fact }) => fact);
+const categories = Map.groupBy(
+  incident.dataCategories,
+  ({ category }) => category,
+);
+const scopeLabels = {
+  chile: "Chile",
+  global: "Mundo",
+  unknown: "Ámbito geográfico desconocido",
+};
+const number = new Intl.NumberFormat("es-CL");
+---
+
+<section>
+  <h2>Qué se verificó</h2>
+  <ul role="list">
+    {Array.from(facts, ([fact, evidence]) => (
+      <EvidenceRow {sources} {evidence}>
+        {factLabels[fact]}
+      </EvidenceRow>
+    ))}
+  </ul>
+  <h3>Datos del escenario evaluado</h3>
+  {categories.size === 0 ? (
+    <p>Se desconocen las categorías de datos de este escenario.</p>
+  ) : (
+    <>
+      <ul role="list">
+        {Array.from(categories, ([category, evidence]) => (
+          <EvidenceRow {sources} {evidence}>
+            <data value={category}>{categoryLabels[category]}</data>
+          </EvidenceRow>
+        ))}
+      </ul>
+      <p>
+        Una categoría por sí sola no confirma qué datos específicos se
+        comprometieron.
+      </p>
+    </>
+  )}
+</section>
+<section>
+  <h2>Cifras por territorio</h2>
+  {incident.figures.length === 0 ? (
+    <p>No hay cifras disponibles de personas ni de registros afectados.</p>
+  ) : (
+    <>
+      <ul role="list">
+        {incident.figures.map((figure) => {
+          const { unit, value, precision, scope } = figure;
+          const label = unit === "people" ? "persona" : "registro";
+          return (
+            <EvidenceRow {sources} evidence={[figure]}>
+              <div>
+                <strong>
+                  {number.format(value)} {value === 1 ? label : `${label}s`}
+                </strong>
+                <div>
+                  {scope.kind === "other"
+                    ? scope.name
+                    : scopeLabels[scope.kind]}{" "}
+                  ·{" "}
+                  {precision === "confirmed"
+                    ? "Cifra confirmada"
+                    : "Estimación"}
+                </div>
+              </div>
+            </EvidenceRow>
+          );
+        })}
+      </ul>
+      <p>
+        Un registro no equivale necesariamente a una persona. Las cifras pueden
+        superponerse y no se suman.
+      </p>
+    </>
+  )}
+</section>
+
+<style>
+  h3 {
+    margin-block-start: var(--space-4);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  strong {
+    font-size: var(--text-lead);
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    margin-block-start: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+</style>

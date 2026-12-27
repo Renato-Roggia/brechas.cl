@@ -1,0 +1,41 @@
+---
+interface Props {
+  label: string;
+  id: string;
+}
+
+const { label, id } = Astro.props;
+---
+
+<div>
+  <label for={id}>{label}</label>
+  <slot />
+</div>
+
+<style>
+  div {
+    min-inline-size: 0;
+  }
+
+  label {
+    display: block;
+    margin-block-end: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: 650;
+  }
+
+  div > :global(:is(input, select, textarea)) {
+    inline-size: 100%;
+    min-block-size: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  div > :global(select) {
+    padding-inline: min(var(--space-3), 4%);
+  }
+</style>

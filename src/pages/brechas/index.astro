@@ -1,0 +1,76 @@
+---
+import IncidentSummary from "../../components/IncidentSummary.astro";
+import SearchControls from "../../components/search/SearchControls.astro";
+import EditorialList from "../../components/ui/EditorialList.astro";
+import EmptyState from "../../components/ui/EmptyState.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { labelKey, labelOrganizations } from "../../registry/presentation";
+import { getPublicRegistry } from "../../registry/public";
+
+const { incidents, organizations } = await getPublicRegistry();
+const directory = labelOrganizations(organizations);
+const sectors = new Map<string, string>();
+const sectorTokens = new Map<string, string>();
+const collator = new Intl.Collator("es-CL");
+const labels = organizations.map(({ sector }) => sector);
+for (const label of labels.sort((a, b) =>
+  collator.compare(labelKey(a), labelKey(b)),
+)) {
+  const key = labelKey(label);
+  if (sectorTokens.has(key)) continue;
+  const token = `s:${sectors.size}`;
+  sectorTokens.set(key, token);
+  sectors.set(label, token);
+}
+const categories = new Set(
+  incidents.flatMap(({ dataCategories }) =>
+    dataCategories.map(({ category }) => category),
+  ),
+);
+const description =
+  "Revisa los incidentes con impacto documentado en personas en Chile. Las fichas más recientes aparecen primero.";
+---
+
+<SiteLayout title="Brechas de seguridad" {description}>
+  <p class="kicker">Registro</p>
+  <h1>Brechas de seguridad</h1>
+  {incidents.length ? (
+    <>
+      <p class="lead">{description}</p>
+      <SearchControls {sectors} {categories} count={incidents.length} />
+      <div id="results">
+        <EditorialList>
+          {incidents.map((incident) => {
+            const linked = directory.filter(({ id }) =>
+              incident.organizationIds.includes(id),
+            );
+            const tokens = new Set(
+              linked.map(({ sector }) => sectorTokens.get(labelKey(sector))),
+            );
+            return (
+              <li
+                data-sectors={[...tokens].join(" ")}
+                data-categories={incident.dataCategories
+                  .map(({ category }) => category)
+                  .join(" ")}
+              >
+                <IncidentSummary
+                  {incident}
+                  organizations={linked}
+                  heading="h2"
+                />
+              </li>
+            );
+          })}
+        </EditorialList>
+      </div>
+    </>
+  ) : (
+    <EmptyState title="Aún no hay fichas de incidentes publicadas.">
+      <p>
+        Que el registro esté vacío no significa que no hayan ocurrido
+        incidentes.
+      </p>
+    </EmptyState>
+  )}
+</SiteLayout>

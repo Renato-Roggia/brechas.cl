@@ -1,0 +1,179 @@
+---
+import Evidence from "../../components/incident/Evidence.astro";
+import RiskAssessment from "../../components/incident/RiskAssessment.astro";
+import Sources from "../../components/incident/Sources.astro";
+import VerificationStatus from "../../components/ui/VerificationStatus.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import {
+  formatDate,
+  labelOrganizations,
+  type OrganizationPresentation,
+} from "../../registry/presentation";
+import {
+  getPublicRegistry,
+  type PublicIncident,
+  type PublicSource,
+} from "../../registry/public";
+
+export async function getStaticPaths() {
+  const { incidents, organizations, sources } = await getPublicRegistry();
+  const directory = labelOrganizations(organizations);
+  return incidents.map((incident) => ({
+    params: { slug: incident.id },
+    props: {
+      incident,
+      organizations: directory.filter(({ id }) =>
+        incident.organizationIds.includes(id),
+      ),
+      sources: sources.filter(({ id }) => incident.sourceIds.includes(id)),
+    },
+  }));
+}
+
+interface Props {
+  incident: PublicIncident;
+  organizations: OrganizationPresentation[];
+  sources: PublicSource[];
+}
+
+const { incident, organizations, sources } = Astro.props;
+---
+
+<SiteLayout title={incident.title} description={incident.summary}>
+  <article>
+    <header>
+      <div class="dateline">
+        <div class="status">
+          <span class="kicker">Incidente</span>
+          <VerificationStatus status={incident.verification} />
+        </div>
+        <span>
+          Ficha publicada el{" "}
+          <time datetime={incident.publishedOn}>
+            {formatDate(incident.publishedOn)}
+          </time>
+          . Esta fecha no indica cuándo ocurrió la brecha.
+        </span>
+      </div>
+      <h1>{incident.title}</h1>
+      <p class="lead">{incident.summary}</p>
+      <div class="organizations">
+        <strong>Organizaciones vinculadas</strong>
+        <ul role="list">
+          {organizations.map((organization) => (
+            <li>
+              <a href={`/organizaciones/${organization.id}/`}>
+                {organization.displayName ?? organization.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </header>
+    <div class="columns">
+      <div>
+        <section>
+          <h2>Qué puedes hacer</h2>
+          <ol>
+            {incident.recommendedActions.map((action) => (
+              <li>{action}</li>
+            ))}
+          </ol>
+          <p>
+            Este registro no confirma si la brecha te afectó. Para consultar,
+            entra directamente al sitio oficial de la organización. Si no puedes
+            acceder a tu cuenta, busca ahí un canal de atención que no requiera
+            iniciar sesión.
+          </p>
+        </section>
+        <RiskAssessment risk={incident.risk} {sources} />
+      </div>
+      <div>
+        <Evidence {incident} {sources} />
+        {incident.uncertainty && (
+          <section>
+            <h2>Qué sigue sin aclararse</h2>
+            <p>{incident.uncertainty}</p>
+          </section>
+        )}
+      </div>
+    </div>
+    <Sources {sources} />
+  </article>
+</SiteLayout>
+
+<style>
+  .dateline,
+  .status,
+  .organizations,
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+
+  .dateline {
+    justify-content: space-between;
+    margin-block-end: var(--space-4);
+  }
+
+  .status {
+    gap: var(--space-2);
+  }
+
+  h1 {
+    max-inline-size: 32ch;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    color: var(--foreground);
+  }
+
+  .columns {
+    display: grid;
+    gap: var(--space-5);
+    margin-block: var(--space-5);
+    padding-block-start: var(--space-5);
+    border-block-start: 2px solid;
+  }
+
+  .columns > div > :global(section + section) {
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--border);
+  }
+
+  ol {
+    margin: 0 0 var(--space-3);
+    padding-inline-start: var(--space-5);
+  }
+
+  ol li {
+    padding-inline-start: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  ol li::marker {
+    color: var(--accent);
+    font-family: var(--font-label);
+    font-weight: bold;
+  }
+
+  @media (min-width: 54rem) {
+    .columns {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-6);
+    }
+
+    .columns > div + div {
+      border-inline-start: 1px solid var(--border);
+      padding-inline-start: var(--space-6);
+    }
+  }
+</style>

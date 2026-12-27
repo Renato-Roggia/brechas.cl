@@ -1,0 +1,210 @@
+---
+import Button from "../ui/Button.astro";
+import EditorialCard from "../ui/EditorialCard.astro";
+import EditorialList from "../ui/EditorialList.astro";
+import EditorialTable from "../ui/EditorialTable.astro";
+import EmptyState from "../ui/EmptyState.astro";
+import FilterSelect from "../ui/FilterSelect.astro";
+import Link from "../ui/Link.astro";
+import RiskBadge from "../ui/RiskBadge.astro";
+import SearchField from "../ui/SearchField.astro";
+import SourceCitation from "../ui/SourceCitation.astro";
+import VerificationStatus from "../ui/VerificationStatus.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+
+const links = [
+  { href: "/dev/diseno/", label: "Muestra" },
+  { href: "#fichas", label: "Fichas" },
+  { href: "#estados", label: "Estados" },
+];
+---
+
+<SiteLayout
+  title="Muestra de diseño"
+  description="Componentes de brechas.cl con ejemplos sintéticos."
+  links={links}
+  active="/dev/diseno/"
+>
+  <p class="kicker">Solo para desarrollo</p>
+  <h1>Muestra de diseño</h1>
+  <p class="lead">
+    Los ejemplos son ficticios. No corresponden a casos ni a fuentes reales.
+  </p>
+  <section>
+    <h2>Búsqueda y filtros</h2>
+    <p id="instructions">
+      Prueba los controles y luego límpialos. La muestra no envía datos ni
+      filtra las fichas.
+    </p>
+    <form id="filters" aria-label="Controles de muestra">
+      <!-- Prevent implicit submission via Enter. -->
+      <button type="submit" hidden disabled>
+        Buscar
+      </button>
+      <SearchField
+        id="query"
+        label="Buscar por organización"
+        aria-describedby="instructions"
+      />
+      <FilterSelect id="sector" label="Sector">
+        <option value="">Todos</option>
+        <option>Educación</option>
+        <option>Salud</option>
+      </FilterSelect>
+      <FilterSelect id="risk" label="Riesgo para las personas">
+        <option value="">Todos</option>
+        <option>Bajo</option>
+        <option>Medio</option>
+        <option>Alto</option>
+        <option>Crítico</option>
+        <option>Indeterminado</option>
+      </FilterSelect>
+      <Button type="reset">Limpiar filtros</Button>
+    </form>
+  </section>
+  <section id="fichas">
+    <h2>Fichas de ejemplo</h2>
+    <EditorialList>
+      <li>
+        <EditorialCard title="Ejemplo A · Alcance desconocido">
+          <p>
+            En este escenario se conoce la brecha, pero faltan antecedentes
+            sobre los datos expuestos. Se desconoce cuántas personas se vieron
+            afectadas en Chile.
+          </p>
+          <SourceCitation
+            title="Nota del ejercicio A"
+            publisher="Equipo de ejemplo"
+            kind="original"
+            publishedOn="2000-01-01"
+            url="#nota"
+          />
+          <Fragment slot="meta">
+            <RiskBadge level="undetermined" />
+            <VerificationStatus status="verified" />
+          </Fragment>
+        </EditorialCard>
+      </li>
+      <li>
+        <EditorialCard
+          title="Ejemplo B · Versiones contradictorias"
+          href="#nota-b"
+        >
+          <p>
+            Hay antecedentes contradictorios sobre el impacto en Chile. La
+            evaluación de riesgo y la verificación del caso responden a
+            preguntas distintas.
+          </p>
+          <Fragment slot="meta">
+            <RiskBadge level="undetermined" />
+            <VerificationStatus status="in_review" />
+          </Fragment>
+        </EditorialCard>
+      </li>
+    </EditorialList>
+    <div class="notes">
+      <p id="nota">
+        <strong>Nota del ejercicio A.</strong> La falta de una cifra no equivale
+        a cero.
+      </p>
+      <p id="nota-b">
+        <strong>Nota del ejercicio B.</strong> Las versiones difieren sobre a
+        quiénes afectó la brecha. Tampoco se conoce la vía de exposición.
+      </p>
+    </div>
+  </section>
+  <section id="estados">
+    <h2>Estados editoriales</h2>
+    <EditorialTable caption="Riesgo para las personas">
+      <thead>
+        <tr>
+          <th scope="col">Evaluación</th>
+          <th scope="col">Ejemplo de fundamento</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">
+            <RiskBadge level="low" />
+          </th>
+          <td>Daño limitado y exposición contenida.</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            <RiskBadge level="medium" />
+          </th>
+          <td>Daño considerable y exposición posible.</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            <RiskBadge level="high" />
+          </th>
+          <td>Daño grave y exposición posible.</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            <RiskBadge level="critical" />
+          </th>
+          <td>Daño grave y exposición confirmada.</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            <RiskBadge level="undetermined" />
+          </th>
+          <td>
+            Faltan antecedentes para evaluar la exposición. Queda fuera de la
+            escala.
+          </td>
+        </tr>
+      </tbody>
+    </EditorialTable>
+    <h3>Verificación del caso</h3>
+    <div class="statuses">
+      <VerificationStatus status="verified" />
+      <VerificationStatus status="in_review" />
+      <VerificationStatus status="unverified" />
+      <VerificationStatus status="excluded" />
+    </div>
+  </section>
+  <section>
+    <h2>Búsqueda sin resultados</h2>
+    <EmptyState title="No hay coincidencias con estos filtros">
+      <p>Prueba con otro nombre o quita algún filtro.</p>
+      <Button variant="secondary" type="reset" form="filters">
+        Quitar filtros
+      </Button>
+    </EmptyState>
+  </section>
+  <Link slot="footer" href="#contenido" variant="forward">
+    Volver al inicio
+  </Link>
+</SiteLayout>
+
+<style>
+  section {
+    margin-block-start: var(--space-7);
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+    gap: var(--space-4);
+    align-items: end;
+  }
+
+  .notes,
+  h3 {
+    margin-block-start: var(--space-5);
+  }
+
+  .notes {
+    font-size: var(--text-small);
+    color: var(--muted-foreground);
+  }
+
+  .statuses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+</style>

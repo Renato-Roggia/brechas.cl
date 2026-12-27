@@ -65,12 +65,30 @@ test.each([
 	},
 );
 
-test("a rejected parameter value is absent even on its own in validation errors", () => {
-	const marker = "synthetic-private-marker";
-	const url = `${original.url}#/read?access_token=${marker}`;
-	const result = sourceSchema.safeParse({ ...original, url });
-	expect(result.success).toBe(false);
-	expect(result.error?.message.includes(marker)).toBe(false);
+test.each([
+	"#/read?access_token",
+	"?X-Access-Token",
+	"?oauth_token_secret",
+	"?id=2&%58%2dAccess%2DToken",
+	";oauth%5ftoken%5Fsecret",
+	"#/documents/2?id=3&x-access-%74oken",
+	"#!/read?%6FAuth_token%5FSecret",
+])(
+	"reports only the URL field for a rejected parameter (case %#)",
+	(suffix) => {
+		const marker = "synthetic-private-marker";
+		const url = `${original.url}${suffix}=${marker}`;
+		const result = sourceSchema.safeParse({ ...original, url });
+		expect(result.success).toBe(false);
+		expect(result.error?.issues[0].path).toEqual(["url"]);
+		expect(result.error?.message.includes(marker)).toBe(false);
+		expect(result.error?.message.includes(original.url)).toBe(false);
+	},
+);
+
+test("keeps public document parameters, anchors and similar names intact", () => {
+	const url = `${original.url}?token_count=2&topic=X-Access-Token#/read?id=3&section=oauth_token_secret`;
+	expect(sourceSchema.parse({ ...original, url }).url).toBe(url);
 });
 
 test("rejects unexpected fields, including a manually assigned risk level", () => {

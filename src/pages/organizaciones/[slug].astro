@@ -1,0 +1,79 @@
+---
+import IncidentSummary from "../../components/IncidentSummary.astro";
+import Facts from "../../components/organization/Facts.astro";
+import EditorialList from "../../components/ui/EditorialList.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import {
+  labelOrganizations,
+  type OrganizationPresentation,
+} from "../../registry/presentation";
+import { getPublicRegistry, type PublicIncident } from "../../registry/public";
+
+export async function getStaticPaths() {
+  const { organizations, incidents } = await getPublicRegistry();
+  const directory = labelOrganizations(organizations);
+  const entries = incidents.map((incident) => ({
+    incident,
+    organizations: directory.filter(({ id }) =>
+      incident.organizationIds.includes(id),
+    ),
+  }));
+  return directory.map((organization) => ({
+    params: { slug: organization.id },
+    props: {
+      organization,
+      history: entries.filter(({ incident }) =>
+        incident.organizationIds.includes(organization.id),
+      ),
+    },
+  }));
+}
+
+interface Props {
+  organization: OrganizationPresentation;
+  history: {
+    incident: PublicIncident;
+    organizations: OrganizationPresentation[];
+  }[];
+}
+
+const { organization, history } = Astro.props;
+const title = organization.displayName ?? organization.name;
+const description = `Incidentes vinculados a ${title} con impacto documentado en personas en Chile.`;
+---
+
+<SiteLayout {title} {description}>
+  <p class="kicker">
+    <a href="/organizaciones/">Directorio de organizaciones</a>
+  </p>
+  <h1>{title}</h1>
+  <Facts {organization} />
+  <section>
+    <h2>Incidentes vinculados</h2>
+    <p>
+      Este historial solo incluye incidentes publicados con impacto documentado
+      en personas en Chile. Aparecer en una ficha no implica responsabilidad.
+    </p>
+    <p>El riesgo se refiere al posible daño para las personas.</p>
+    <EditorialList>
+      {history.map(({ incident, organizations }) => (
+        <li>
+          <IncidentSummary {incident} {organizations} />
+        </li>
+      ))}
+    </EditorialList>
+  </section>
+</SiteLayout>
+
+<style>
+  h1 {
+    max-inline-size: 32ch;
+    margin-block-end: var(--space-5);
+  }
+
+  section {
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-5);
+    border-block-start: 2px solid;
+  }
+</style>

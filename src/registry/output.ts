@@ -1,0 +1,385 @@
+import { lstatSync, readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { visit as visitJson } from "jsonc-parser";
+import {
+	type PublicRegistry,
+	projectPublicRegistry,
+} from "../domain/publication.ts";
+import type { Registry } from "../domain/validation.ts";
+import { categoryLabels, labelOrganizations } from "./presentation.ts";
+
+const internalField =
+	/\b(?:editorialReview|privacyReview|publicationDecision|publicCopy|documentVersion|reviewedOn|factsChecked|publicSourcesChecked|combinationRisk|authorizedBy|authorizedOn|withdrawnBy|withdrawnOn|otherScenario|unresolvedConflict|riskExplanation)\b/;
+// Common words only indicate an editorial field as object keys.
+const internalKey =
+	/[{,]\s*["']?(?:reviewer|decision|revision|rationale|evidence|harm)["']?\s*:/;
+
+// Compare identifying strings and free text, not dates, counts or enum values.
+const fields = new Set([
+	"id",
+	"name",
+	"sector",
+	"country",
+	"title",
+	"url",
+	"publisher",
+	"summary",
+	"uncertainty",
+	"recommendedActions",
+	"riskExplanation",
+	"explanation",
+	"unresolvedConflict",
+	"rationale",
+	"reviewer",
+	"authorizedBy",
+	"withdrawnBy",
+	"revision",
+]);
+const simple = /^(?:\p{L}+|\d+)$/u;
+const categories = new Map<string, string>(
+	Object.entries(categoryLabels).map(([key, label]) => [label, key]),
+);
+
+// Only the fixed label paired with its category key is interface text.
+function maskCategory(text: string, marker: string) {
+	const key = categories.get(marker);
+	if (!key) return text;
+	return text.replace(
+		/(<(data|option)\b[^>]*\svalue="([a-z]+)"[^>]*>)([^<]+)<\/\2>/g,
+		(match, open, tag, value, label) =>
+			value === key && label.trim() === marker
+				? `${open}\uFFFC</${tag}>`
+				: match,
+	);
+}
+
+function markers(snapshot: unknown) {
+	const values = new Set<string>();
+	function visit(value: unknown, key: string) {
+		if (typeof value === "string" && fields.has(key)) {
+			// An isolated category label does not identify an organization.
+			if ((key === "country" || key === "sector") && simple.test(value)) return;
+			values.add(value);
+		} else if (Array.isArray(value)) {
+			for (const item of value) visit(item, key);
+		} else if (value && typeof value === "object") {
+			for (const [field, item] of Object.entries(value)) {
+				// A territory neither identifies nor authorizes an organization.
+				if (key === "scope" && field === "name") continue;
+				visit(item, field);
+			}
+		}
+	}
+	visit(snapshot, "");
+	return values;
+}
+
+function routePath(path: string) {
+	return new RegExp(`/${path}(?:/|(?:\\.html)?(?=["'?#<>\\s]|$))`);
+}
+
+// Ignore only the interface's own attributes and printed fragment examples.
+// Keep scripts, links, metadata and independent ID attributes on the same tag.
+function idContexts(
+	html: string,
+	publicCategories: ReadonlySet<string>,
+	levels: ReadonlySet<string>,
+) {
+	return html.replace(
+		/<script\b[^>]*>.*?<\/script>|<code>#\/[^\s<]+<\/code>|<\/[a-z][\w-]*>|<([a-z][\w-]*)\b[^>]*>/gis,
+		(tag, element) => {
+			if (/^<script\b/i.test(tag)) return tag;
+			if (/^<code>#\//i.test(tag)) return "";
+			// A closing tag is not a path. Preserve the visible text boundary.
+			if (tag.startsWith("</")) return "</>";
+			return tag.replace(
+				/\s([\w-]+)=(["'])([a-z0-9]+)\2/gi,
+				(attribute, name, _, value) => {
+					// Drawing dimensions are not registry IDs. Keep href, data and text.
+					if (
+						/^\d+$/.test(value) &&
+						/^(?:(?:svg|img|pattern):(?:width|height)|pattern:[xy]|circle:(?:cx|cy|r)|path:stroke-width)$/.test(
+							`${element}:${name}`,
+						)
+					)
+						return "";
+					if (
+						/^(id|for|class|role|tabindex|aria-describedby|aria-labelledby)$/i.test(
+							name,
+						)
+					)
+						return "";
+					switch (`${element}:${name}`) {
+						case "input:type":
+						case "button:type":
+							return "";
+						case "li:data-categories":
+						case "option:value":
+						case "data:value":
+							return publicCategories.has(value) ? "" : attribute;
+						case "span:data-risk":
+							return levels.has(value) ? "" : attribute;
+						default:
+							return attribute;
+					}
+				},
+			);
+		},
+	);
+}
+
+function contains(text: string, marker: string, incidentId: boolean) {
+	// Avoid matching ordinary counts and words like 'request' in code and prose.
+	if (simple.test(marker)) {
+		// An incident can also be a final path segment, index key or TSV cell.
+		if (
+			incidentId &&
+			(routePath(marker).test(text) ||
+				text.includes(`"${marker}"`) ||
+				new RegExp(`(?:^|\\t)${marker}\\t|\\t${marker}$`, "m").test(text))
+		)
+			return true;
+		return (
+			text === marker ||
+			text.startsWith(`${marker}.`) ||
+			text.includes(`>${marker}<`) ||
+			text.includes(`<title>${marker} | brechas.cl</`) ||
+			text.includes(`/${marker}/`) ||
+			new RegExp(`["']${marker}["'](?!\\s*:)`).test(text)
+		);
+	}
+	if (/^[a-z0-9-]+$/.test(marker)) {
+		return new RegExp(`(?<![\\w-])${marker}(?![\\w-])`).test(text);
+	}
+	return text.includes(marker);
+}
+
+// Check rendered copy, metadata and JSON string values, not keys or JS identifiers.
+function mentionsName(text: string, name: string) {
+	const word = new RegExp(
+		`(?<![\\p{L}\\p{N}_])${name}(?![\\p{L}\\p{N}_])`,
+		"u",
+	);
+	let inData = false;
+	function checkValues(json: string) {
+		visitJson(json, {
+			onLiteralValue(value) {
+				if (typeof value === "string" && word.test(value)) inData = true;
+			},
+		});
+	}
+	if (/^\s*(?:\{|\[|")/.test(text)) checkValues(text);
+	const html = text.replace(
+		/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+		(_, tag, attributes, body) => {
+			if (
+				tag.toLowerCase() === "script" &&
+				/\stype\s*=\s*(["']?)application\/ld\+json\1(?=\s|$)/i.test(attributes)
+			)
+				checkValues(body);
+			return "";
+		},
+	);
+	if (inData) return true;
+	const metadata =
+		/<meta\b[^>]*?\scontent\s*=\s*(?:(["'])(.*?)\1|([^\s"'`=<>]+))/gis;
+	for (const [, , quoted, unquoted] of html.matchAll(metadata)) {
+		if (word.test(quoted ?? unquoted)) return true;
+	}
+	const copy = /(?:<\/?[a-z][^>]*>|<!--.*?-->)([^<]*)/gis;
+	for (const [, visible] of html.matchAll(copy)) {
+		if (word.test(visible)) return true;
+	}
+	return false;
+}
+
+// Serialized JSON can also be embedded in HTML and scripts.
+function serialized(value: string) {
+	return JSON.stringify(value).slice(1, -1);
+}
+
+function omittedMarkers(registry: Registry, projected: PublicRegistry) {
+	const omitted = new Map<string, Set<string>>();
+	const published = markers(projected);
+	for (const value of markers(registry)) {
+		if (published.has(value)) continue;
+		omitted.set(value, new Set());
+		omitted.set(serialized(value), new Set());
+	}
+
+	// Only a complete public value of the same kind can explain a prefix.
+	function allowComplete(marker: string, values: string[]) {
+		const matches = omitted.get(marker);
+		if (!matches) return;
+		for (const value of values) {
+			if (!value.startsWith(marker)) continue;
+			matches.add(value);
+			const escaped = value.replaceAll("&", "&amp;");
+			matches.add(escaped);
+			// Astro leaves apostrophes literal in double-quoted attributes.
+			const attribute = escaped.replaceAll('"', "&quot;");
+			matches.add(attribute);
+			matches.add(
+				attribute
+					.replaceAll("'", "&#39;")
+					.replaceAll("<", "&lt;")
+					.replaceAll(">", "&gt;"),
+			);
+			omitted.get(serialized(marker))?.add(serialized(value));
+		}
+	}
+	const publicNames = labelOrganizations(projected.organizations).flatMap(
+		({ name, displayName }) => [name, displayName],
+	);
+	const publicTitles = [...projected.sources, ...projected.incidents].map(
+		({ title }) => title,
+	);
+	const publicUrls = projected.sources.map(({ url }) => url);
+	for (const { name } of registry.organizations)
+		allowComplete(name, publicNames);
+	for (const { url, title } of registry.sources) {
+		allowComplete(url, publicUrls);
+		allowComplete(title, publicTitles);
+	}
+	for (const { publicCopy } of registry.incidents) {
+		if (publicCopy) allowComplete(publicCopy.title, publicTitles);
+	}
+	return omitted;
+}
+
+function inspect(registry: Registry, dist: string) {
+	const projected = projectPublicRegistry(registry);
+	// A public ID in one collection never authorizes a route in the other.
+	function omittedIds(collection: "incidents" | "organizations") {
+		const ids = new Set(registry[collection].map(({ id }) => id));
+		for (const { id } of projected[collection]) ids.delete(id);
+		return ids;
+	}
+	const incidents = omittedIds("incidents");
+	const collections = [
+		["brechas", incidents],
+		["organizaciones", omittedIds("organizations")],
+	] as const;
+	const omittedRoutes = collections.flatMap(([path, ids]) =>
+		Array.from(ids, (id) => ({
+			route: routePath(`${path}/${id}`),
+			relative: new RegExp(`\\shref=(["'])${path}/${id}/\\1`),
+		})),
+	);
+	// Only a complete external citation in JSON or an Astro attribute explains a matching path.
+	const citations = new Set<string>();
+	for (const { url } of projected.sources) {
+		if (new URL(url).origin === "https://brechas.cl") continue;
+		if (!omittedRoutes.some(({ route }) => route.test(url))) continue;
+		citations.add(JSON.stringify(url));
+		citations.add(
+			`"${url.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`,
+		);
+	}
+	const singleWordNames = new Set(
+		registry.organizations
+			.map(({ name }) => name)
+			.filter((name) => /^\p{L}+$/u.test(name)),
+	);
+	const omitted = omittedMarkers(registry, projected);
+	const publicCategories = new Set<string>(
+		projected.incidents.flatMap(({ dataCategories }) =>
+			dataCategories.map(({ category }) => category),
+		),
+	);
+	const levels = new Set<string>(
+		projected.incidents.map(({ risk }) => risk.level),
+	);
+	function check(text: string, pageDirectory?: string) {
+		if (internalField.test(text) || internalKey.test(text)) {
+			throw new Error("Unsafe static output");
+		}
+		let links = text;
+		for (const citation of citations) links = links.replaceAll(citation, '""');
+		if (
+			omittedRoutes.some(
+				({ route, relative }) =>
+					route.test(links) || (pageDirectory === dist && relative.test(links)),
+			)
+		)
+			throw new Error("Unsafe static output");
+		for (const [marker, overlaps] of omitted) {
+			if (!text.includes(marker)) continue;
+			const isId = collections.some(([, ids]) => ids.has(marker));
+			// Keep JSON strings valid while masking complete occurrences for this marker.
+			let candidate = maskCategory(isId ? links : text, marker);
+			for (const complete of overlaps)
+				candidate = candidate.replaceAll(complete, "\uFFFC");
+			if (pageDirectory && isId && simple.test(marker))
+				candidate = idContexts(candidate, publicCategories, levels);
+			if (
+				contains(candidate, marker, incidents.has(marker)) ||
+				(singleWordNames.has(marker) && mentionsName(candidate, marker))
+			)
+				throw new Error("Unsafe static output");
+		}
+	}
+	let files = 0;
+	function scan(directory: string) {
+		const ids = collections.find(
+			([path]) => directory === join(dist, path),
+		)?.[1];
+		for (const file of readdirSync(directory, { withFileTypes: true })) {
+			if (
+				ids?.has(
+					file.isFile() && file.name !== "index.html"
+						? basename(file.name, ".html")
+						: file.name,
+				)
+			)
+				throw new Error("Unsafe static output");
+			check(file.name);
+			const path = join(directory, file.name);
+			if (file.isDirectory()) scan(path);
+			else if (file.isFile()) {
+				// Compressed bytes can resemble routes or TSV cells. Only accept
+				// exact copies of the font files from the locked dependency.
+				if (file.name.endsWith(".woff2")) {
+					const match =
+						/^(dm-sans-(?:latin|latin-ext|extra)-wght-normal)\.[\w-]+\.woff2$/.exec(
+							file.name,
+						);
+					if (!match || directory !== join(dist, "_astro"))
+						throw new Error("Unexpected font");
+					const source = import.meta.resolve(
+						`@fontsource-variable/dm-sans/files/${match[1]}.woff2`,
+					);
+					if (!readFileSync(path).equals(readFileSync(new URL(source))))
+						throw new Error("Unexpected font");
+					continue;
+				}
+				const text = readFileSync(path, "utf8");
+				const pageDirectory = /\.(?:html|svg)$/.test(file.name)
+					? directory
+					: undefined;
+				check(text, pageDirectory);
+				// Astro's define:vars escapes '<' in inline JSON.
+				const decoded = text
+					.replace(/\\u003[cC]/g, "<")
+					.replaceAll("&quot;", '"')
+					.replaceAll("&#39;", "'")
+					.replaceAll("&lt;", "<")
+					.replaceAll("&gt;", ">")
+					.replaceAll("&amp;", "&");
+				if (decoded !== text) check(decoded, pageDirectory);
+				files++;
+			} else throw new Error("Unexpected output type");
+		}
+	}
+	if (lstatSync(dist).isDirectory()) scan(dist);
+	if (!files) throw new Error("Missing output");
+}
+
+export function assertPublicOutput(registry: Registry, dist: string) {
+	try {
+		inspect(registry, dist);
+	} catch {
+		// File system errors can contain a rejected path.
+		throw new Error("Unsafe static output");
+	}
+}

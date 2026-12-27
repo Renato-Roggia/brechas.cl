@@ -1,0 +1,507 @@
+{
+	"organizations": [
+		{
+			"id": "demo-nubula",
+			"name": "Núbula Ficticia",
+			"country": "Chile",
+			"sector": "Educación",
+			"ownership": "private"
+		},
+		{
+			"id": "demo-orbita",
+			"name": "Órbita Ficticia",
+			"country": "Argentina",
+			"sector": "Tecnología",
+			"ownership": "private"
+		},
+		{
+			"id": "demo-red",
+			"name": "Red Ficticia de Bibliotecas y Centros de Lectura de los Archipiélagos Imaginarios",
+			"country": "Chile",
+			"sector": "Cultura",
+			"ownership": "public"
+		},
+		{
+			"id": "demo-tombola",
+			"name": "Tómbola Ficticia",
+			"country": "Uruguay",
+			"sector": "Comercio",
+			"ownership": "private"
+		},
+		{
+			"id": "demo-pendiente-red",
+			"name": "Red Ficticia Pendiente",
+			"country": "Chile",
+			"sector": "Cultura",
+			"ownership": "private"
+		}
+	],
+	"sources": [
+		{
+			"id": "demo-informe",
+			"title": "Informe ficticio sobre dos incidentes en la plataforma educativa",
+			"publisher": "Núbula Ficticia",
+			"publishedOn": "2026-02-01",
+			"kind": "original",
+			"url": "https://demo.example/informe",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-noticia",
+			"title": "Nota ficticia sobre el alcance mundial del acceso a cuentas",
+			"publisher": "Diario Ficticio",
+			"publishedOn": "2026-02-04",
+			"kind": "secondary",
+			"url": "https://demo.example/noticia",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-aviso",
+			"title": "Aviso ficticio sobre la pérdida de un respaldo",
+			"publisher": "Red Ficticia de Bibliotecas",
+			"publishedOn": "2026-02-03",
+			"kind": "original",
+			"url": "https://demo.example/aviso",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-oficio",
+			"title": "Solicitud ficticia de antecedentes sobre el respaldo",
+			"publisher": "Oficina Ficticia de Consultas",
+			"publishedOn": "2026-02-04",
+			"kind": "information_request",
+			"url": "https://demo.example/oficio",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-comunicado",
+			"title": "Comunicado ficticio sobre la exposición de datos de pago",
+			"publisher": "Tómbola Ficticia",
+			"publishedOn": "2026-02-02",
+			"kind": "original",
+			"url": "https://demo.example/comunicado",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-boletin",
+			"title": "Boletín ficticio sobre el envío de una lista de reservas",
+			"publisher": "Red Ficticia de Bibliotecas",
+			"publishedOn": "2026-01-11",
+			"kind": "original",
+			"url": "https://demo.example/boletin",
+			"documentVersion": 1
+		},
+		{
+			"id": "demo-pendiente-fuente",
+			"title": "Aviso ficticio pendiente",
+			"publisher": "Red Ficticia Pendiente",
+			"publishedOn": "2026-02-10",
+			"kind": "original",
+			"url": "https://demo.example/pendiente",
+			"documentVersion": 1
+		}
+	],
+	"incidents": [
+		{
+			"id": "demo-permisos",
+			"organizationIds": ["demo-nubula"],
+			"summary": "En este caso ficticio, un error de permisos dejó datos de contacto de estudiantes en Chile al alcance de otros cursos.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-informe"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-informe"
+				}
+			],
+			"figures": [
+				{
+					"unit": "people",
+					"value": 30,
+					"precision": "estimated",
+					"scope": { "kind": "chile" },
+					"sourceId": "demo-informe"
+				}
+			],
+			"risk": {
+				"dataCategories": [
+					{ "category": "contact", "sourceId": "demo-informe" }
+				],
+				"harm": {
+					"severity": "substantial",
+					"rationale": "Posibilidad ficticia de engaños dirigidos.",
+					"sourceId": "demo-informe"
+				},
+				"exposure": [
+					{
+						"evidence": "possible_pathway",
+						"rationale": "Permisos ficticios más amplios de lo previsto.",
+						"sourceId": "demo-informe"
+					}
+				]
+			},
+			"publicCopy": {
+				"title": "Caso ficticio: error de permisos en Núbula",
+				"publishedOn": "2026-02-04",
+				"uncertainty": "No se sabe si alguien consultó la lista.",
+				"riskExplanation": "Alguien podría usar la lista para enviar cobros falsos a estudiantes. No hay constancia de accesos.",
+				"recommendedActions": [
+					"Confirma los cobros inesperados directamente con tu institución antes de pagar."
+				]
+			},
+			"editorialReview": {
+				"decision": "confirmed",
+				"factsChecked": true,
+				"reviewer": "demo-interno-editor",
+				"reviewedOn": "2026-02-02",
+				"rationale": "Revisión ficticia del informe sobre permisos.",
+				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+			},
+			"privacyReview": {
+				"decision": "approved",
+				"combinationRisk": "acceptable",
+				"publicSourcesChecked": true,
+				"reviewer": "demo-interno-privacidad",
+				"reviewedOn": "2026-02-03",
+				"rationale": "Revisión ficticia de datos combinados y enlaces.",
+				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+			},
+			"publicationDecision": {
+				"decision": "authorized",
+				"authorizedBy": "demo-interno-publicacion",
+				"authorizedOn": "2026-02-04",
+				"rationale": "Autorización ficticia para la demostración local.",
+				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+			}
+		},
+		{
+			"id": "demo-acceso",
+			"organizationIds": ["demo-nubula", "demo-orbita"],
+			"summary": "En este caso ficticio, terceros entraron sin autorización a cuentas de estudiantes de Núbula en Chile, alojadas en la plataforma de Órbita.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-informe"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-informe"
+				},
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-noticia"
+				}
+			],
+			"figures": [
+				{
+					"unit": "people",
+					"value": 12,
+					"precision": "confirmed",
+					"scope": { "kind": "chile" },
+					"sourceId": "demo-informe"
+				},
+				{
+					"unit": "records",
+					"value": 1500,
+					"precision": "estimated",
+					"scope": { "kind": "global" },
+					"sourceId": "demo-informe"
+				}
+			],
+			"risk": {
+				"dataCategories": [
+					{ "category": "account", "sourceId": "demo-informe" },
+					{ "category": "contact", "sourceId": "demo-informe" }
+				],
+				"harm": {
+					"severity": "substantial",
+					"rationale": "Pérdida ficticia de control de la cuenta.",
+					"sourceId": "demo-informe"
+				},
+				"exposure": [
+					{
+						"evidence": "access",
+						"rationale": "Ingresos ficticios de terceros.",
+						"sourceId": "demo-informe"
+					}
+				]
+			},
+			"publicCopy": {
+				"title": "Caso ficticio: acceso a cuentas de Núbula en Órbita",
+				"publishedOn": "2026-02-10",
+				"uncertainty": "La estimación mundial cuenta registros. No indica cuántas personas se vieron afectadas en Chile.",
+				"riskExplanation": "Se confirmó el acceso de terceros. Podrían cambiar los datos de recuperación e impedirte entrar a tu cuenta.",
+				"recommendedActions": [
+					"Revisa los datos de recuperación y cierra las sesiones que no reconozcas.",
+					"Cambia tu contraseña y activa la verificación en dos pasos."
+				]
+			},
+			"editorialReview": {
+				"decision": "confirmed",
+				"factsChecked": true,
+				"reviewer": "demo-interno-editor",
+				"reviewedOn": "2026-02-08",
+				"rationale": "Revisión ficticia del informe sobre cuentas y la nota secundaria.",
+				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+			},
+			"privacyReview": {
+				"decision": "approved",
+				"combinationRisk": "acceptable",
+				"publicSourcesChecked": true,
+				"reviewer": "demo-interno-privacidad",
+				"reviewedOn": "2026-02-09",
+				"rationale": "Revisión ficticia de datos combinados y enlaces.",
+				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+			},
+			"publicationDecision": {
+				"decision": "authorized",
+				"authorizedBy": "demo-interno-publicacion",
+				"authorizedOn": "2026-02-10",
+				"rationale": "Autorización ficticia para la demostración local.",
+				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+			}
+		},
+		{
+			"id": "demo-envio",
+			"organizationIds": ["demo-red"],
+			"summary": "En este caso ficticio, una biblioteca chilena envió por error una lista de reservas a otra sede. Canceló el envío antes de que alguien abriera el archivo.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-boletin"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-boletin"
+				}
+			],
+			"figures": [
+				{
+					"unit": "records",
+					"value": 8,
+					"precision": "confirmed",
+					"scope": { "kind": "chile" },
+					"sourceId": "demo-boletin"
+				}
+			],
+			"risk": {
+				"dataCategories": [
+					{ "category": "identity", "sourceId": "demo-boletin" }
+				],
+				"harm": {
+					"severity": "limited",
+					"rationale": "Confusión ficticia entre reservas.",
+					"sourceId": "demo-boletin"
+				},
+				"exposure": [
+					{
+						"evidence": "contained_pathway",
+						"rationale": "Envío ficticio anulado a tiempo.",
+						"sourceId": "demo-boletin"
+					}
+				]
+			},
+			"publicCopy": {
+				"title": "Caso ficticio: envío de reservas a otra biblioteca",
+				"publishedOn": "2026-01-16",
+				"riskExplanation": "El envío podía generar confusiones sobre quién hizo cada reserva. La biblioteca bloqueó el acceso a tiempo.",
+				"recommendedActions": [
+					"Revisa tus reservas y avisa a la biblioteca si ves algún cambio inesperado."
+				]
+			},
+			"editorialReview": {
+				"decision": "confirmed",
+				"factsChecked": true,
+				"reviewer": "demo-interno-editor",
+				"reviewedOn": "2026-01-14",
+				"rationale": "Revisión ficticia del boletín sobre reservas.",
+				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+			},
+			"privacyReview": {
+				"decision": "approved",
+				"combinationRisk": "acceptable",
+				"publicSourcesChecked": true,
+				"reviewer": "demo-interno-privacidad",
+				"reviewedOn": "2026-01-15",
+				"rationale": "Revisión ficticia de datos combinados y enlaces.",
+				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+			},
+			"publicationDecision": {
+				"decision": "authorized",
+				"authorizedBy": "demo-interno-publicacion",
+				"authorizedOn": "2026-01-16",
+				"rationale": "Autorización ficticia para la demostración local.",
+				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+			}
+		},
+		{
+			"id": "demo-pagos",
+			"organizationIds": ["demo-tombola"],
+			"summary": "En este caso ficticio, un archivo de compras quedó disponible en internet con datos de pago de clientes de Chile y Uruguay.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-comunicado"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-comunicado"
+				}
+			],
+			"figures": [
+				{
+					"unit": "people",
+					"value": 80,
+					"precision": "estimated",
+					"scope": { "kind": "global" },
+					"sourceId": "demo-comunicado"
+				},
+				{
+					"unit": "records",
+					"value": 60,
+					"precision": "confirmed",
+					"scope": { "kind": "other", "name": "Uruguay" },
+					"sourceId": "demo-comunicado"
+				}
+			],
+			"risk": {
+				"dataCategories": [
+					{ "category": "financial", "sourceId": "demo-comunicado" }
+				],
+				"harm": {
+					"severity": "severe",
+					"rationale": "Posibles pérdidas ficticias de dinero difíciles de revertir.",
+					"sourceId": "demo-comunicado"
+				},
+				"exposure": [
+					{
+						"evidence": "public_disclosure",
+						"rationale": "Publicación ficticia de un archivo de compras.",
+						"sourceId": "demo-comunicado"
+					}
+				]
+			},
+			"publicCopy": {
+				"title": "Caso ficticio: exposición de datos de pago en Tómbola",
+				"publishedOn": "2026-02-06",
+				"uncertainty": "No hay una cifra específica para Chile.",
+				"riskExplanation": "El archivo quedó a la vista de cualquier persona. El uso indebido de estos datos podría provocar pérdidas de dinero difíciles de recuperar.",
+				"recommendedActions": [
+					"Revisa tus movimientos y activa las alertas de compra.",
+					"Si no reconoces un cargo, comunícate con tu banco por sus canales oficiales."
+				]
+			},
+			"editorialReview": {
+				"decision": "confirmed",
+				"factsChecked": true,
+				"reviewer": "demo-interno-editor",
+				"reviewedOn": "2026-02-04",
+				"rationale": "Revisión ficticia del comunicado sobre pagos.",
+				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+			},
+			"privacyReview": {
+				"decision": "approved",
+				"combinationRisk": "acceptable",
+				"publicSourcesChecked": true,
+				"reviewer": "demo-interno-privacidad",
+				"reviewedOn": "2026-02-05",
+				"rationale": "Revisión ficticia de datos combinados y enlaces.",
+				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+			},
+			"publicationDecision": {
+				"decision": "authorized",
+				"authorizedBy": "demo-interno-publicacion",
+				"authorizedOn": "2026-02-06",
+				"rationale": "Autorización ficticia para la demostración local.",
+				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+			}
+		},
+		{
+			"id": "demo-respaldo",
+			"organizationIds": ["demo-red"],
+			"summary": "En este caso ficticio, la red de bibliotecas perdió un respaldo con datos personales de lectores en Chile.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-aviso"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-aviso"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-oficio"
+				}
+			],
+			"figures": [],
+			"risk": { "dataCategories": [], "exposure": [] },
+			"publicCopy": {
+				"title": "Caso ficticio: pérdida de un respaldo de la red de bibliotecas",
+				"publishedOn": "2026-02-08",
+				"uncertainty": "Se desconoce qué datos contenía el respaldo, cuántas personas incluye, si alguien tuvo acceso y qué daño podría causar. La solicitud de antecedentes no confirma esos detalles.",
+				"recommendedActions": [
+					"Consulta los avisos de tu biblioteca para saber si debes tomar alguna medida."
+				]
+			},
+			"editorialReview": {
+				"decision": "confirmed",
+				"factsChecked": true,
+				"reviewer": "demo-interno-editor",
+				"reviewedOn": "2026-02-06",
+				"rationale": "Revisión ficticia del aviso original, sin inferir hechos del oficio.",
+				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+			},
+			"privacyReview": {
+				"decision": "approved",
+				"combinationRisk": "acceptable",
+				"publicSourcesChecked": true,
+				"reviewer": "demo-interno-privacidad",
+				"reviewedOn": "2026-02-07",
+				"rationale": "Revisión ficticia de datos combinados y enlaces.",
+				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+			},
+			"publicationDecision": {
+				"decision": "authorized",
+				"authorizedBy": "demo-interno-publicacion",
+				"authorizedOn": "2026-02-08",
+				"rationale": "Autorización ficticia para la demostración local.",
+				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+			}
+		},
+		{
+			"id": "demo-pendiente",
+			"organizationIds": ["demo-pendiente-red"],
+			"summary": "Caso ficticio pendiente de revisión.",
+			"evidence": [
+				{
+					"fact": "personal_data_breach",
+					"position": "supports",
+					"sourceId": "demo-pendiente-fuente"
+				},
+				{
+					"fact": "impact_in_chile",
+					"position": "supports",
+					"sourceId": "demo-pendiente-fuente"
+				}
+			],
+			"figures": [],
+			"risk": { "dataCategories": [], "exposure": [] },
+			"editorialReview": { "decision": "pending" }
+		}
+	]
+}

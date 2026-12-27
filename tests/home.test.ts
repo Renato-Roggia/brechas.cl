@@ -1,31 +1,180 @@
-import { experimental_AstroContainer as AstroContainer } from "astro/container";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vitest";
 import charter from "../docs/fundamentos.md?raw";
-import Home from "../src/pages/index.astro";
+import { registrySchema } from "../src/domain/validation";
+import { loadRegistry } from "../src/registry/load";
+import {
+	incident,
+	organization,
+	publicCopy,
+	sources,
+	syntheticAuthorization,
+} from "./fixtures/registry";
+import { createAstroSite } from "./helpers/astro-site";
 
-const container = await AstroContainer.create();
-const html = await container.renderToString(Home);
+const demo = new URL("./fixtures/demo.json", import.meta.url);
 
-test("the homepage uses Chilean Spanish and has no scripts or intake forms", () => {
+function page(dist: string, path = "/") {
+	return readFileSync(join(dist, path, "index.html"), "utf8");
+}
+
+function text(html: string) {
+	return html
+		.replace(/<[^>]+>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+test("the shared header links to real destinations and marks the current page or section", () => {
+	const { dist, build } = createAstroSite();
+	build(loadRegistry(demo));
+	const pages = ["/", "/brechas/", "/organizaciones/", "/metodologia/"];
+	for (const path of [
+		...pages,
+		"/brechas/demo-acceso/",
+		"/organizaciones/demo-orbita/",
+	]) {
+		const html = page(dist, path);
+		const header = html.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? "";
+		expect(html).toMatch(/<link\b[^>]*rel="icon"[^>]*href="\/favicon\.svg"/);
+		const wordmark = /<svg\b(?=[^>]*role="img")[^>]*aria-label="brechas\.cl"/;
+		expect(header).toMatch(wordmark);
+		expect(html.split("<footer")[1]).toMatch(wordmark);
+		const links = [...header.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)];
+		expect(links.map(([, href]) => href)).toEqual([...pages, "/#proyecto"]);
+		const current = links.filter(([tag]) => tag.includes("aria-current="));
+		expect(current).toHaveLength(1);
+		expect(current[0][1]).toBe(
+			pages.includes(path) ? path : `/${path.split("/")[1]}/`,
+		);
+		expect(current[0][0]).toContain(
+			pages.includes(path) ? 'aria-current="page"' : 'aria-current="location"',
+		);
+		expect(html).toContain('href="#contenido"');
+		for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
+			expect(html.split(`id="${decodeURIComponent(id)}"`)).toHaveLength(2);
+		}
+	}
+}, 60_000);
+
+test("the empty homepage explains preparation in Chilean Spanish without scripts, figures or intake", () => {
+	const { dist, build } = createAstroSite();
+	build({ organizations: [], incidents: [], sources: [] });
+	const html = page(dist);
+	expectCharter(html);
+	expect(html).not.toMatch(/<(script|form|input|article)\b|demo-|mailto:/i);
+	const main = html.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1] ?? "";
+	const intro = main.split('id="proyecto"')[0];
+	expect(intro).toContain("Registro en preparación");
+	expect(text(intro)).toContain("código abierto. Aún no hay fichas publicadas");
+	expect(intro).toContain('href="/metodologia/"');
+	expect(text(intro)).not.toMatch(/\d/);
+}, 60_000);
+
+test("the homepage offers local search and links the three latest public incidents by publication date", () => {
+	const { dist, build } = createAstroSite();
+	build(loadRegistry(demo));
+	const html = page(dist);
+	expectCharter(html);
+	expectLocalSearch(html);
+	const cards = [...html.matchAll(/<article\b[^>]*>(.*?)<\/article>/gs)].map(
+		([, card]) => card,
+	);
+	expect(cards.map((card) => card.match(/href="([^"]+)"/)?.[1])).toEqual([
+		"/brechas/demo-acceso/",
+		"/brechas/demo-respaldo/",
+		"/brechas/demo-pagos/",
+	]);
+	expect(cards.map(text)).toEqual([
+		expect.stringContaining("Núbula Ficticia y Órbita Ficticia"),
+		expect.stringContaining("Red Ficticia de Bibliotecas"),
+		expect.stringContaining("Tómbola Ficticia"),
+	]);
+	expect(cards[0]).not.toMatch(/Red Ficticia|Tómbola Ficticia/);
+	expect(cards.map(text)).toEqual([
+		expect.stringContaining("Ficha publicada el 10 de febrero de 2026"),
+		expect.stringContaining("Ficha publicada el 8 de febrero de 2026"),
+		expect.stringContaining("Ficha publicada el 6 de febrero de 2026"),
+	]);
+	expect(html).not.toMatch(
+		/en preparación|demo-pendiente|Red Ficticia Pendiente|demo-interno|publicationDecision|documentVersion/,
+	);
+}, 60_000);
+
+test("recent cards distinguish public namesakes even when each appears in a separate case", () => {
+	const { dist, build } = createAstroSite();
+	const organizations = [
+		{ ...organization, id: "norte", name: "Red Ficticia", country: "Chile" },
+		{ ...organization, id: "sur", name: "Red Ficticia", country: "Uruguay" },
+	];
+	const data = registrySchema.parse({
+		organizations,
+		sources,
+		incidents: organizations.map(({ id }) => ({
+			...incident,
+			publicCopy,
+			id: `caso-${id}`,
+			organizationIds: [id],
+		})),
+	});
+	data.incidents = data.incidents.map((item) =>
+		syntheticAuthorization(item, data),
+	);
+	build(data);
+	const cards = page(dist).match(/<article\b[^>]*>.*?<\/article>/gs);
+	for (const [id, label] of [
+		["norte", "Red Ficticia (Chile)"],
+		["sur", "Red Ficticia (Uruguay)"],
+	]) {
+		const card = cards?.find((entry) =>
+			entry.includes(`href="/brechas/caso-${id}/"`),
+		);
+		expect(card).toContain(label);
+		expect(card?.match(/Red Ficticia/g)).toHaveLength(1);
+	}
+}, 60_000);
+
+function expectLocalSearch(html: string) {
+	expect(html.match(/<form\b/g)).toHaveLength(1);
+	expect(html).not.toMatch(/mailto:|<textarea\b|<select\b/i);
+	const [form] = html.match(/<form\b[^>]*>.*?<\/form>/s) ?? [];
+	expect(form).toContain('role="search"');
+	expect(form).toMatch(/^<form\b[^>]*\shidden\b/);
+	expect(form).toContain('action="/brechas/"');
+	expect(form).toContain('type="submit"');
+	expect(form).toContain("Organización o incidente");
+	const inputs = html.match(/<input\b[^>]*>/g) ?? [];
+	expect(inputs).toHaveLength(1);
+	expect(inputs[0]).toContain('type="search"');
+	expect(inputs[0]).toContain('autocomplete="off"');
+	expect(inputs[0]).toContain('spellcheck="false"');
+	expect(inputs[0]).not.toMatch(/\sname=/);
+	expect(html.split("<main")[1]).toContain('href="/brechas/"');
+}
+
+function expectCharter(html: string) {
 	expect(html).toContain('lang="es-CL"');
-	expect(html).not.toMatch(/<(script|form)\b/i);
-});
-
-test("the homepage reflects the mission, vision and values of the charter", () => {
-	const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	expect(html).toMatch(/<img\b[^>]*src="\/huella-digital\.svg"[^>]*alt=""/);
+	expect(text(html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1] ?? "")).toBe(
+		"Registro público de brechas de seguridad en Chile",
+	);
+	const parts = html.split('id="proyecto"');
+	expect(parts).toHaveLength(2);
+	const project = parts[1];
 	for (const heading of ["Misión", "Visión"]) {
 		const paragraph = charter.split(`## ${heading}\n\n`)[1].split("\n\n")[0];
-		expect(text).toContain(`${heading} ${paragraph}`);
+		expect(text(project)).toContain(`${heading} ${paragraph}`);
 	}
 
 	const values = Array.from(
-		charter.matchAll(/^- \*\*(.+?)\.\*\*/gm),
-		(m) => m[1],
+		charter.matchAll(/^- \*\*(.+?)\.\*\* (.+)$/gm),
+		([, name, description]) => `${name} ${description}`,
 	);
 	const terms = Array.from(
-		html.matchAll(/<dt\b[^>]*>([^<]+)<\/dt>/g),
-		(m) => m[1],
+		project.matchAll(/<dt\b[^>]*>([^<]+)<\/dt>\s*<dd\b[^>]*>([^<]+)<\/dd>/g),
+		([, name, description]) => `${name} ${description}`,
 	);
 	expect(values.length).toBeGreaterThan(0);
 	expect(terms).toEqual(values);
-});
+}

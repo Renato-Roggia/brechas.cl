@@ -1,0 +1,65 @@
+---
+import Facts from "../../components/organization/Facts.astro";
+import EditorialList from "../../components/ui/EditorialList.astro";
+import EmptyState from "../../components/ui/EmptyState.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { labelOrganizations } from "../../registry/presentation";
+import { getPublicRegistry } from "../../registry/public";
+
+const { organizations } = await getPublicRegistry();
+const names = new Intl.Collator("es-CL");
+const directory = labelOrganizations(organizations).toSorted((a, b) =>
+  names.compare(a.name, b.name),
+);
+const description =
+  "Solo incluimos organizaciones vinculadas a incidentes con impacto documentado en personas en Chile, sin importar dónde tengan su sede.";
+const coverage =
+  "Que una organización no aparezca aquí no significa que no haya tenido incidentes.";
+---
+
+<SiteLayout title="Organizaciones" {description}>
+  <p class="kicker">Directorio</p>
+  <h1>Organizaciones</h1>
+  <p class="lead">{description}</p>
+  {directory.length ? (
+    <>
+      <p>Aparecer en el directorio no implica responsabilidad. {coverage}</p>
+      <EditorialList>
+        {directory.map((organization) => (
+          <li>
+            <h2>
+              <a href={`/organizaciones/${organization.id}/`}>
+                {organization.displayName}
+              </a>
+            </h2>
+            <Facts {organization} />
+          </li>
+        ))}
+      </EditorialList>
+    </>
+  ) : (
+    <EmptyState title="Aún no hay fichas de organizaciones publicadas.">
+      <p>{coverage}</p>
+    </EmptyState>
+  )}
+</SiteLayout>
+
+<style>
+  li {
+    display: grid;
+    gap: var(--space-3) var(--space-6);
+    align-items: center;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-title);
+    line-height: 1.3;
+  }
+
+  @media (min-width: 54rem) {
+    li {
+      grid-template-columns: 2fr 3fr;
+    }
+  }
+</style>

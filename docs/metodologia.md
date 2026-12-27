@@ -45,13 +45,15 @@ Si ninguna condición tiene sustento, la exposición se desconoce. Si las fuente
 
 Si hay varios escenarios, un editor evalúa cada uno por separado y registra el que da el nivel más alto sustentado. No combinamos la gravedad para un grupo con la exposición de otro. En `dataCategories` registramos solo las categorías del escenario elegido. Si solo conocemos las de otro grupo, dejamos la lista vacía y el riesgo indeterminado. También lo dejamos indeterminado si una duda pendiente puede cambiar el nivel y no podemos resolverla. Reevaluamos cuando cambian los antecedentes.
 
-Conservamos también la evidencia de exposición de otros escenarios del incidente. El editor marca esas observaciones con `otherScenario: true` y explica a qué grupo o datos se refieren, sin identificar a las personas. Si la exposición está confirmada, cuenta al contrastar una negación de la brecha. No la usamos para calcular el nivel del escenario elegido.
+Conservamos también la evidencia de exposición de otros escenarios del incidente. El editor indica a qué escenario corresponde cada observación y explica a qué grupo o datos se refiere, sin identificar a las personas. Si la exposición está confirmada, cuenta al contrastar una negación de la brecha. No la usamos para calcular el nivel del escenario elegido.
 
 Si el escenario elegido da riesgo bajo y hay otro con exposición posible o confirmada, el riesgo queda **indeterminado** hasta revisar la selección: incluso con daño limitado, ese otro escenario daría al menos riesgo medio. Para comparar los demás niveles hay que conocer la gravedad del daño en cada escenario. Esa evaluación le corresponde al editor.
 
-**Ejemplo sintético:** si la consecuencia previsible es tener que recuperar una cuenta, la gravedad es considerable. Con una vía de acceso documentada, el riesgo es medio. Si se acredita acceso no autorizado a los datos utilizables, sube a alto. Si solo se sabe que hubo una brecha, sin antecedentes sobre la vía de acceso, es indeterminado.
+**Ejemplo sintético: recuperación de una cuenta.** Tener que recuperar el acceso a una cuenta es un daño considerable. Si la exposición es posible, el riesgo es medio. Si se acredita que un tercero accedió sin autorización a datos utilizables, sube a alto. Si sabemos qué datos se comprometieron, pero seguimos sin antecedentes sobre la vía de acceso, el riesgo queda indeterminado.
 
-## Qué casos consideramos
+**Ejemplo sintético: dos versiones sobre un mismo enlace.** Un informe señala que se bloqueó el único enlace al archivo antes de que alguien pudiera usarlo. Otro indica que un tercero sin autorización descargó el archivo por ese mismo enlace. Si el daño previsto es tener que disputar un cobro, el riesgo sería medio con la exposición contenida y alto con la exposición confirmada. Hasta aclarar la contradicción, el riesgo queda indeterminado.
+
+## Qué casos consideramos en Chile
 
 Consideramos brecha de datos personales la pérdida, destrucción, alteración, divulgación o acceso no autorizado a esos datos a raíz de un incidente de seguridad. Exigimos evidencia de dos hechos distintos: que ocurrió la brecha y que afectó a personas en Chile. La sede de la organización no prueba ni descarta el vínculo. Aplicamos la misma regla a entidades públicas y privadas.
 
@@ -67,7 +69,7 @@ El equipo editorial comprueba qué hechos documenta la fuente de primera mano. S
 
 El equipo comprueba que cada documento esté disponible al momento de la revisión. El esquema solo comprueba que la fecha de publicación sea una fecha válida.
 
-La identidad del documento la establece el equipo editorial, no la dirección web. Conservamos el enlace citado. Solo para detectar tipos incompatibles entre identificadores distintos, comparamos las direcciones con el analizador de URL del navegador, sin consultar la red. En esa comparación omitimos:
+La identidad del documento la establece el equipo editorial, no la dirección web. Conservamos el enlace citado. Comparamos las direcciones con el analizador de URL del navegador, sin consultar la red. Si la misma dirección aparece con identificadores distintos, comprobamos si se declararon tipos de fuente incompatibles o versiones distintas del documento. En esa comparación omitimos:
 
 - Solo en la consulta anterior al fragmento `#`, parámetros habituales de seguimiento (`gclid`, `fbclid`, `msclkid` y `utm_` seguido de letras ASCII, números, `-` o `_`) y campos vacíos entre separadores `&` o al final de la consulta. Un parámetro sin valor, como `id=`, sí se conserva.
 - Anclas de sección que empiezan con una letra, con prefijo opcional de guion bajo o número y separador (`#resolución`, `#_Toc123`, `#2-resolucion`). Admiten letras, tildes, números, puntos, guiones y guiones bajos. Conservamos los fragmentos exclusivamente numéricos porque podrían identificar recursos.
@@ -75,11 +77,11 @@ La identidad del documento la establece el equipo editorial, no la dirección we
 
 Para reconocer nombres de parámetros de seguimiento, anclas simples y referencias de página, los decodificamos una sola vez. No interpretamos `=` ni `&` codificados como separadores. Conservamos los demás parámetros con su orden, repeticiones y codificación, y los fragmentos que seleccionan recursos, como `#/documentos/2` o `#id=2`. La aplicación define el significado de sus parámetros dentro del fragmento, por lo que el editor debe cotejar incluso los que parecen de seguimiento.
 
-Así, citar otra página de un oficio no lo convierte en evidencia original. La comparación no resuelve redirecciones, copias ni versiones. Una aplicación incluso podría usar un ancla simple para seleccionar otro documento. Un editor debe cotejar el contenido, resolver las dudas de identidad y precisar qué hecho respalda o contradice cada fuente.
+Así, citar otra página de un oficio no lo convierte en evidencia original. La comparación de direcciones no sigue redirecciones ni permite saber si dos documentos son copias o si su contenido corresponde a la versión declarada. Una aplicación incluso podría usar un ancla simple para seleccionar otro documento. Un editor debe cotejar el contenido, resolver las dudas de identidad y precisar qué hecho respalda o contradice cada fuente.
 
-**Privacidad de los enlaces.** Antes de incorporar una fuente al repositorio, un editor debe obtener un enlace público sin identificadores de seguimiento. La comparación de direcciones no limpia la cita. Rechazamos credenciales en la dirección y nombres habituales de parámetros de autenticación, sesión o firma temporal, como `access_token`, `sig` y `X-Amz-Signature`.
+**Privacidad de los enlaces.** Antes de incorporar una fuente al repositorio, un editor debe obtener un enlace público sin identificadores de seguimiento. La comparación de direcciones no limpia la cita. Rechazamos credenciales en la dirección y nombres habituales de parámetros de autenticación, sesión o firma temporal, como `access_token`, `X-Access-Token`, `oauth_token_secret`, `sig` y `X-Amz-Signature`.
 
-Revisamos la consulta, los parámetros de ruta como `;jsessionid=…` y los del fragmento, incluidas rutas como `#/documentos/2?…`. Para este control consideramos tanto `&` como `;` separadores de parámetros. Decodificamos los nombres una vez y no distinguimos mayúsculas de minúsculas. Este filtro no reconoce todos los formatos ni identifica datos personales en rutas o valores. Antes de publicar, un editor debe inspeccionar el enlace completo y descartar cualquier dirección privada, sensible o de acceso temporal.
+Revisamos la consulta, los parámetros de ruta como `;jsessionid=…` y los del fragmento, incluidas rutas como `#/documentos/2?…`. Para este control consideramos tanto `&` como `;` separadores de parámetros. Decodificamos los nombres una vez y no distinguimos mayúsculas de minúsculas. Este filtro no reconoce todos los formatos ni identifica datos personales en rutas o valores. Antes de guardar el enlace en Git, un editor debe inspeccionar la dirección completa y descartar cualquier enlace privado, sensible o de acceso temporal.
 
 Para las categorías de datos, las cifras y cada eje de riesgo citamos fuentes originales.
 
@@ -107,8 +109,14 @@ Aplicamos estas reglas en orden:
 
 Ni la exposición confirmada ni una afirmación de impacto local reemplazan la evidencia de la brecha. El nivel de riesgo no determina la verificación.
 
-Si cambian antecedentes que pueden afectar la decisión, el equipo debe volver a revisar el caso. El registro todavía no invalida por sí solo una confirmación anterior.
+La decisión editorial solo rige para la versión revisada. Si cambia la huella de la ficha, que incluye las organizaciones vinculadas y las fuentes citadas, la revisión queda pendiente. El equipo debe [comprobar los cambios y registrar la decisión sobre la nueva versión](registro.md#cómo-registrar-o-renovar-la-revisión-editorial).
 
-La verificación no autoriza la publicación. Antes de publicar, un editor debe revisar las fuentes, la evaluación de riesgo y la posibilidad de identificar personas incluso por combinación de datos. Omitimos identidades, muestras, credenciales y enlaces a filtraciones. Si no podemos proteger a las personas, detenemos la publicación.
+## Privacidad y autorización para publicar
+
+Ni la verificación del caso ni el nivel de riesgo autorizan la publicación. Una vez confirmados los hechos, un editor debe aprobar la revisión de privacidad. Luego, quien se encarga de publicar debe comprobar ambas revisiones y autorizar expresamente la publicación de esa misma versión de la ficha. Registramos las tres decisiones humanas por separado, aunque las tome la misma persona.
+
+Antes de publicar, un editor debe revisar las fuentes, la evaluación de riesgo y la posibilidad de identificar personas incluso por combinación de datos. Omitimos identidades, muestras, credenciales y enlaces a filtraciones. Si no podemos proteger a las personas, detenemos la publicación.
+
+El riesgo indeterminado no impide por sí solo publicar la ficha. En ese caso, explicamos los motivos de la incertidumbre.
 
 En esta etapa solo usamos casos sintéticos en las pruebas. Siguen vigentes los requisitos previos a la primera publicación de la [hoja de ruta](roadmap.md) y la [carta fundacional](fundamentos.md).

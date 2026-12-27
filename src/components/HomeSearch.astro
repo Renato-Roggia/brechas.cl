@@ -1,0 +1,66 @@
+---
+import Button from "./ui/Button.astro";
+import SearchField from "./ui/SearchField.astro";
+---
+
+<form
+  hidden
+  id="home-search"
+  role="search"
+  action="/brechas/"
+  autocomplete="off"
+>
+  <div class="controls">
+    <SearchField
+      id="query"
+      label="Organización o incidente"
+      spellcheck="false"
+      autocorrect="off"
+      aria-describedby="privacy"
+    />
+    <Button type="submit">Buscar</Button>
+  </div>
+  <p id="privacy">
+    La búsqueda se hace en tu navegador y puede quedar en el historial. No
+    ingreses datos personales.
+  </p>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("#home-search");
+  const query = form?.querySelector("input");
+  if (form && query) {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = query.value.trim();
+      query.value = "";
+      const hash = text ? `#${new URLSearchParams({ q: text })}` : "";
+      location.assign(form.action + hash);
+    });
+    form.hidden = false;
+  }
+</script>
+
+<style>
+  form {
+    container-type: inline-size;
+  }
+
+  .controls {
+    display: grid;
+    gap: var(--space-2);
+    align-items: end;
+  }
+
+  @container (min-width: 19em) {
+    .controls {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  p {
+    margin-block-start: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+</style>

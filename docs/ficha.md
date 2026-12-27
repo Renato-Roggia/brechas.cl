@@ -1,0 +1,14 @@
+# Ficha de una brecha
+
+Astro genera `/brechas/{id}/` por cada incidente que entrega `getPublicRegistry()` al compilar. El identificador es estable aunque cambie el título. La ficha reúne las organizaciones y fuentes vinculadas por sus identificadores. Si el incidente deja de aparecer en la [proyección pública](registro.md), la siguiente compilación ya no genera esa página.
+
+## Cómo leerla
+
+- La fecha del encabezado corresponde a la publicación de esa versión de la ficha. Cada fuente lleva su propia fecha.
+- Los enlaces numerados junto a los hechos, las categorías de datos y las cifras llevan a las fuentes originales que respaldan cada afirmación. Una solicitud de antecedentes solo acredita que se pidió información.
+- Cada cifra conserva su unidad, territorio y precisión. Las cifras pueden superponerse. La falta de cifras no equivale a cero personas afectadas.
+- La [evaluación editorial](metodologia.md) considera el posible daño para una persona y el grado de exposición. Una brecha verificada puede tener un riesgo indeterminado. En ese caso, la ficha explica qué falta aclarar.
+
+## Revisión local
+
+En la [vista previa aislada](vista-previa.md), abre `/brechas/demo-acceso/` para contrastar las cifras de Chile y del mundo. Usa el teclado para seguir una referencia hasta su fuente. En `/brechas/demo-respaldo/`, revisa el nombre largo de la organización, la falta de cifras y los motivos del riesgo indeterminado. Comprueba ambas fichas en pantallas angostas y anchas. `/brechas/demo-pendiente/` debe devolver 404.

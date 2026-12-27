@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"a"> {
+  href: string;
+  variant?: "text" | "forward";
+}
+
+const { variant = "text", ...attributes } = Astro.props;
+---
+
+<a {...attributes}>
+  <slot />
+  {variant === "forward" && <span aria-hidden="true"> →</span>}
+</a>
+
+<style>
+  span {
+    display: inline-block;
+    padding-inline-start: var(--space-1);
+  }
+</style>

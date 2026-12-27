@@ -1,0 +1,127 @@
+---
+import type { ComponentProps } from "astro/types";
+import SiteNav from "../components/SiteNav.astro";
+import Wordmark from "../components/Wordmark.astro";
+import "../styles/base.css";
+
+interface Props extends Partial<ComponentProps<typeof SiteNav>> {
+  title: string;
+  description: string;
+}
+
+const {
+  title,
+  description,
+  links = [
+    { href: "/brechas/", label: "Brechas" },
+    { href: "/organizaciones/", label: "Organizaciones" },
+    { href: "/metodologia/", label: "Metodología" },
+    { href: "/#proyecto", label: "Proyecto" },
+  ],
+  active = Astro.url.pathname.replace(/\/?$/, "/"),
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | brechas.cl</title>
+    <meta name="description" content={description} />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#contenido">
+      Saltar al contenido
+    </a>
+    <header id="inicio">
+      <a
+        class="home"
+        href="/"
+        aria-current={active === "/" ? "page" : undefined}
+      >
+        <Wordmark />
+      </a>
+      {links.length ? <SiteNav {links} {active} /> : null}
+    </header>
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    <footer>
+      <Wordmark compact />
+      {Astro.slots.has("footer") && (
+        <div class="footer-links">
+          <slot name="footer" />
+        </div>
+      )}
+    </footer>
+  </body>
+</html>
+
+<style>
+  body {
+    max-inline-size: calc(var(--page-width) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .skip {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-2);
+    max-inline-size: calc(100% - 2 * var(--gutter));
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+  }
+
+  .skip:not(:focus) {
+    clip-path: inset(50%);
+  }
+
+  header,
+  footer,
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-links);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header {
+    padding-block: var(--space-5);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .home {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height);
+    max-inline-size: 100%;
+  }
+
+  main {
+    padding-block: var(--space-section);
+  }
+
+  footer {
+    padding-block: var(--space-5);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-action);
+    font-weight: 620;
+  }
+
+  .footer-links > :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height);
+  }
+
+  @media (max-width: 49rem) {
+    header {
+      padding-block: var(--space-4);
+    }
+  }
+</style>

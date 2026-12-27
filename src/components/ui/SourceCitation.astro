@@ -1,0 +1,36 @@
+---
+import type { Source } from "../../domain/schemas/source";
+import Link from "./Link.astro";
+
+type Props = Pick<
+  Source,
+  "title" | "publisher" | "url" | "kind" | "publishedOn"
+>;
+
+const { title, publisher, url, kind, publishedOn } = Astro.props;
+const labels = {
+  original: "Fuente original",
+  secondary: "Fuente secundaria",
+  information_request: "Solicitud de antecedentes",
+};
+const date = new Intl.DateTimeFormat("es-CL", {
+  dateStyle: "long",
+  timeZone: "UTC",
+}).format(new Date(publishedOn));
+---
+
+<p>
+  <strong>{labels[kind]}:</strong>{" "}
+  <cite>
+    <Link href={url}>{title}</Link>
+  </cite>
+  {`. ${publisher}, `}
+  <time datetime={publishedOn}>{date}</time>.
+</p>
+
+<style>
+  p {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+</style>

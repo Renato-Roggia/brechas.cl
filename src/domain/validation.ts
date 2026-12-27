@@ -1,7 +1,7 @@
 import { z } from "astro/zod";
-import { incidentSchema } from "./schemas/incident";
-import { organizationSchema } from "./schemas/organization";
-import { type Source, sourceSchema } from "./schemas/source";
+import { incidentSchema } from "./schemas/incident.ts";
+import { organizationSchema } from "./schemas/organization.ts";
+import { type Source, sourceSchema } from "./schemas/source.ts";
 
 const trackingParameter = /^(?:utm_[\w-]+|gclid|fbclid|msclkid)$/i;
 const sectionAnchor = /^(?:\d+[._-]|_)?\p{L}[\p{L}\p{M}\p{N}_.-]*$/u;
@@ -81,18 +81,26 @@ export const registrySchema = z
 		}
 
 		const organizationIds = new Set(organizations.map(({ id }) => id));
-		const kindsByDocument = new Map<string, Source["kind"]>();
-		for (const [index, { url, kind }] of sources.entries()) {
-			const key = documentKey(url);
+		const firstSourceByDocument = new Map<string, Source>();
+		for (const [index, source] of sources.entries()) {
+			const key = documentKey(source.url);
 			if (!key) continue;
-			const previous = kindsByDocument.get(key);
-			if (previous && previous !== kind) {
+			const first = firstSourceByDocument.get(key);
+			if (!first) {
+				firstSourceByDocument.set(key, source);
+				continue;
+			}
+			if (first.kind !== source.kind) {
 				report(
 					["sources", index, "kind"],
 					"Conflicting source kinds for the same document",
 				);
-			} else {
-				kindsByDocument.set(key, kind);
+			}
+			if (first.documentVersion !== source.documentVersion) {
+				report(
+					["sources", index, "documentVersion"],
+					"Conflicting versions for the same document",
+				);
 			}
 		}
 		const kinds = new Map(sources.map(({ id, kind }) => [id, kind]));
@@ -127,3 +135,5 @@ export const registrySchema = z
 			if (harm) requireOriginal(harm.sourceId, ["risk", "harm"]);
 		}
 	});
+
+export type Registry = z.infer<typeof registrySchema>;

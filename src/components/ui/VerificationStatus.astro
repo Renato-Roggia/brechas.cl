@@ -1,0 +1,28 @@
+---
+import type { Verification } from "../../domain/verification";
+
+interface Props {
+  status: Verification["status"];
+}
+
+const { status } = Astro.props;
+const labels = {
+  excluded: "Excluido",
+  in_review: "En revisión",
+  unverified: "Sin verificar",
+  verified: "Verificado",
+} satisfies Record<Props["status"], string>;
+---
+
+<span>{labels[status]}</span>
+
+<style>
+  span {
+    display: inline-block;
+    font: bold var(--text-label) / 1.4 var(--font-label);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-small);
+    background: var(--muted);
+    color: var(--foreground);
+  }
+</style>

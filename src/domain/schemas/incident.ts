@@ -1,5 +1,5 @@
 import { z } from "astro/zod";
-import { id, text } from "./common";
+import { id, text } from "./common.ts";
 
 export const factSchema = z.enum(["personal_data_breach", "impact_in_chile"]);
 
@@ -76,6 +76,49 @@ const riskFactors = z.strictObject({
 	unresolvedConflict: text.optional(),
 });
 
+export const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+const pending = z.strictObject({ decision: z.literal("pending") });
+const trace = { rationale: text, revision: revisionSchema };
+const review = { ...trace, reviewer: id, reviewedOn: z.iso.date() };
+
+const editorialReview = z.discriminatedUnion("decision", [
+	pending,
+	z.strictObject({ decision: z.literal("excluded"), ...review }),
+	z.strictObject({
+		decision: z.literal("confirmed"),
+		factsChecked: z.literal(true),
+		...review,
+	}),
+]);
+
+const privacyReview = z.discriminatedUnion("decision", [
+	pending,
+	z.strictObject({ decision: z.literal("rejected"), ...review }),
+	z.strictObject({
+		decision: z.literal("approved"),
+		combinationRisk: z.literal("acceptable"),
+		publicSourcesChecked: z.literal(true),
+		...review,
+	}),
+]);
+
+const publicationDecision = z.discriminatedUnion("decision", [
+	pending,
+	z.strictObject({
+		decision: z.literal("withdrawn"),
+		withdrawnBy: id,
+		withdrawnOn: z.iso.date(),
+		...trace,
+	}),
+	z.strictObject({
+		decision: z.literal("authorized"),
+		authorizedBy: id,
+		authorizedOn: z.iso.date(),
+		...trace,
+	}),
+]);
+
 export const incidentSchema = z.strictObject({
 	id,
 	organizationIds: z
@@ -89,7 +132,18 @@ export const incidentSchema = z.strictObject({
 	evidence: z.array(evidence),
 	figures: z.array(figure),
 	risk: riskFactors,
-	editorialReview: z.enum(["pending", "confirmed", "excluded"]),
+	publicCopy: z
+		.strictObject({
+			title: text.max(120),
+			publishedOn: z.iso.date(),
+			uncertainty: text.optional(),
+			riskExplanation: text.optional(),
+			recommendedActions: z.array(text).min(1),
+		})
+		.optional(),
+	editorialReview,
+	privacyReview: privacyReview.optional(),
+	publicationDecision: publicationDecision.optional(),
 });
 
 export type Incident = z.infer<typeof incidentSchema>;

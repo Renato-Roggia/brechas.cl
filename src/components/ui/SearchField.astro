@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import Field from "./Field.astro";
+
+interface Props extends Omit<HTMLAttributes<"input">, "type"> {
+  id: string;
+  label: string;
+}
+
+const { label, id, ...attributes } = Astro.props;
+---
+
+<Field {label} {id}>
+  <input type="search" {id} autocomplete="off" {...attributes} />
+</Field>

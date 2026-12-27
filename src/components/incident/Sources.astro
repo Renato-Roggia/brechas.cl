@@ -1,0 +1,56 @@
+---
+import type { PublicSource } from "../../registry/public";
+import SourceCitation from "../ui/SourceCitation.astro";
+
+interface Props {
+  sources: PublicSource[];
+}
+
+const { sources } = Astro.props;
+---
+
+<section>
+  <h2>Fuentes públicas</h2>
+  <ol>
+    {sources.map(({ id, kind, title, publisher, publishedOn, url }) => (
+      <li id={`fuente-${id}`} tabindex="-1">
+        <SourceCitation {kind} {title} {publisher} {publishedOn} {url} />
+        {kind === "information_request" && (
+          <p>
+            Este documento solo acredita la solicitud: no demuestra la brecha,
+            su impacto ni una sanción.
+          </p>
+        )}
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  section {
+    border-block-start: 1px solid;
+    padding-block-start: var(--space-5);
+  }
+
+  ol {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+
+  li {
+    padding: var(--space-2);
+  }
+
+  li::marker {
+    font-family: var(--font-label);
+    font-weight: bold;
+  }
+
+  li:target {
+    background: var(--muted);
+  }
+
+  p {
+    font-size: var(--text-small);
+  }
+</style>

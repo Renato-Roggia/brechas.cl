@@ -1,0 +1,35 @@
+---
+import type { PublicSource } from "../../registry/public";
+import Link from "../ui/Link.astro";
+
+interface Props {
+  sources: PublicSource[];
+  sourceIds: string[];
+}
+
+const { sources, sourceIds } = Astro.props;
+---
+
+<span>
+  {sources.map(
+    ({ id, title }, index) =>
+      sourceIds.includes(id) && (
+        <Link
+          href={`#fuente-${id}`}
+          aria-label={`Fuente ${index + 1}: ${title}`}
+        >
+          Fuente {index + 1}
+        </Link>
+      ),
+  )}
+</span>
+
+<style>
+  span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-small);
+  }
+</style>

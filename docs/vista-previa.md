@@ -1,0 +1,44 @@
+# Vista previa local con datos ficticios
+
+Después de instalar las dependencias con `pnpm install --frozen-lockfile`, ejecuta:
+
+```sh
+pnpm dev:demo
+```
+
+Abre `http://127.0.0.1:4322/` en el mismo equipo. Para usar otro puerto, ejecuta, por ejemplo, `pnpm dev:demo --port 45313`. Con `--port 0`, el sistema elige un puerto libre. La terminal muestra la dirección al terminar la compilación. Detén el servidor con `Ctrl+C`. Para ver cambios en el código, vuelve a ejecutar el comando.
+
+**Todos los casos, organizaciones, fuentes, cifras y decisiones de esta vista son ficticios.** Los enlaces usan el dominio reservado `demo.example`; no hace falta abrirlos ni conectarse a internet.
+
+## Comparar con el sitio habitual
+
+En otra terminal, ejecuta `pnpm dev` y abre la dirección que indique Astro. Compara la misma ruta en ambas ventanas. `pnpm dev` y `pnpm build` usan el registro del proyecto, actualmente vacío. Las páginas que todavía no consultan el registro se verán iguales. La vista previa solo incluye las páginas que ya existen en tu copia del sitio.
+
+El comando compila el sitio en una carpeta temporal con su propio registro, caché y salida. Antes de iniciar el servidor, aplica los [mismos controles del registro y de los archivos generados](registro.md#qué-comprueba-la-compilación) que `pnpm build`. Si la revisión falla, el servidor no se inicia. Si pasa, sirve únicamente los archivos estáticos generados, en `127.0.0.1`. Al detenerlo se elimina la carpeta temporal. El `dist/` del proyecto queda disponible para comprobar la compilación habitual con `pnpm build` y `pnpm preview`.
+
+## Qué comprobar cuando estén disponibles las páginas
+
+La proyección pública contiene **5 brechas, 4 organizaciones y 6 fuentes**. Este es el orden esperado por fecha de publicación editorial en la portada y en `/brechas`. Para cada ficha, agrega el identificador a `/brechas/`, por ejemplo, `/brechas/demo-acceso`.
+
+| Fecha | Identificador | Riesgo | Qué revisar |
+| --- | --- | --- | --- |
+| 10-02-2026 | `demo-acceso` | Alto | Núbula y Órbita; cuentas y contacto. 12 personas confirmadas en Chile y 1.500 registros estimados en el mundo. |
+| 08-02-2026 | `demo-respaldo` | Indeterminado | Pérdida de un respaldo. Sin cifras ni antecedentes suficientes sobre categorías de datos, daño y exposición. |
+| 06-02-2026 | `demo-pagos` | Crítico | Tómbola; datos financieros. 80 personas estimadas en el mundo y 60 registros confirmados en Uruguay. |
+| 04-02-2026 | `demo-permisos` | Medio | Núbula; datos de contacto. 30 personas estimadas en Chile. |
+| 16-01-2026 | `demo-envio` | Bajo | Envío de una lista de reservas; datos de identidad. 8 registros confirmados en Chile. |
+
+En `/organizaciones` y `/organizaciones/{identificador}`, revisa estos perfiles:
+
+- `demo-nubula`: Núbula Ficticia (Chile, Educación), dos brechas.
+- `demo-orbita`: Órbita Ficticia (Argentina, Tecnología), una brecha compartida con Núbula.
+- `demo-red`: Red Ficticia de Bibliotecas y Centros de Lectura de los Archipiélagos Imaginarios (Chile, Cultura), dos brechas. Prueba el nombre largo en una pantalla angosta.
+- `demo-tombola`: Tómbola Ficticia (Uruguay, Comercio), una brecha.
+
+En el buscador de `/brechas`, prueba `NUBULA` sin tilde: deberían aparecer dos resultados. Combina esa búsqueda con Educación, riesgo alto y datos de contacto: debería quedar solo `demo-acceso`. Quita los filtros y combina `NUBULA` con Comercio: no debería haber resultados.
+
+## Reutilizar los datos en pruebas
+
+Usa `tests/fixtures/demo.json` como entrada en una copia temporal del sitio, nunca en el registro del proyecto. Las páginas de Astro consultan exclusivamente `getPublicRegistry()`. Las decisiones ficticias del archivo corresponden a revisiones específicas del material. Si cambia la versión de `demo-informe`, dejan de aparecer `demo-acceso` y `demo-permisos`; las otras tres brechas siguen disponibles.
+
+Ejecuta `pnpm exec vitest run tests/demo.test.ts` para comprobar la proyección, el servidor local y la compilación habitual antes y después de la vista previa. Solo la prueba agrega una ruta temporal para consultar la proyección. El caso `demo-pendiente`, su organización y su fuente exclusiva, y las marcas internas `demo-interno` deben quedar fuera de la proyección. Ningún dato ficticio debe aparecer en la salida habitual.

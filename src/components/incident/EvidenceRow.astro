@@ -1,0 +1,27 @@
+---
+import type { PublicSource } from "../../registry/public";
+import SourceLinks from "./SourceLinks.astro";
+
+interface Props {
+  sources: PublicSource[];
+  evidence: { sourceId: string }[];
+}
+
+const { sources, evidence } = Astro.props;
+---
+
+<li>
+  <slot />
+  <SourceLinks {sources} sourceIds={evidence.map(({ sourceId }) => sourceId)} />
+</li>
+
+<style>
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-1);
+    justify-content: space-between;
+  }
+</style>

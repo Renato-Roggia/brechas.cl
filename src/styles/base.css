@@ -1,0 +1,108 @@
+@import "./theme.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body) / var(--leading) var(--font-body);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+:where(h1, h2, h3, h4) {
+  margin: 0 0 var(--space-3);
+  font: bold var(--text-title) / var(--leading-tight) var(--font-heading);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+:where(h1) {
+  font-size: var(--text-display);
+  letter-spacing: -0.055em;
+}
+
+:where(h2) {
+  font-size: var(--text-section);
+  letter-spacing: -0.05em;
+}
+
+:where(p) {
+  max-inline-size: var(--reading-width);
+  margin: 0 0 var(--space-4);
+  text-wrap: pretty;
+}
+
+:where(p:last-child) {
+  margin-block-end: 0;
+}
+
+:where(a) {
+  color: var(--primary);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+:where(a:hover) {
+  color: var(--primary-hover);
+  text-decoration-thickness: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+:target,
+:focus-visible {
+  scroll-margin-block: var(--space-4);
+}
+
+.kicker {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  font: 600 var(--text-label) / 1.4 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kicker::before {
+  content: "";
+  margin-inline-start: 5px;
+  flex: 0 0 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 5px var(--alert-soft);
+}
+
+.lead {
+  color: var(--muted-foreground);
+  font-size: var(--text-lead);
+}
+
+.action {
+  min-block-size: var(--control-height);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--primary);
+  border-radius: 3rem;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font: 620 var(--text-action) / var(--leading) var(--font-body);
+  letter-spacing: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.action:not(:disabled):hover {
+  color: var(--primary-foreground);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}

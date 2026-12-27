@@ -1,0 +1,113 @@
+---
+import type { PublicRisk, PublicSource } from "../../registry/public";
+import Link from "../ui/Link.astro";
+import RiskBadge from "../ui/RiskBadge.astro";
+import SourceLinks from "./SourceLinks.astro";
+
+interface Props {
+  risk: PublicRisk;
+  sources: PublicSource[];
+}
+
+const { risk, sources } = Astro.props;
+const severity = {
+  limited: "Limitada",
+  substantial: "Considerable",
+  severe: "Grave",
+};
+const exposure = {
+  contained: "Contenida",
+  possible: "Posible",
+  confirmed: "Confirmada",
+};
+const missing = {
+  data_categories: "Qué datos personales se comprometieron en este escenario.",
+  harm: "Qué tan grave podría ser el daño para una persona.",
+  exposure: "Qué grado de exposición hubo.",
+  unresolved_conflict:
+    "Cómo resolver las contradicciones entre los antecedentes.",
+  scenario_selection:
+    "Cuál de los escenarios presenta el mayor riesgo con los antecedentes disponibles.",
+};
+---
+
+<section>
+  <h2>Evaluación editorial</h2>
+  <RiskBadge level={risk.level} />
+  {risk.level === "undetermined" ? (
+    <>
+      <p>
+        La brecha está verificada, pero para evaluar el riesgo falta aclarar:
+      </p>
+      <ul>
+        {risk.reasons.map((reason) => (
+          <li>{missing[reason]}</li>
+        ))}
+      </ul>
+    </>
+  ) : (
+    <>
+      <p>{risk.explanation}</p>
+      <dl>
+        <div>
+          <dt>Gravedad del daño previsible</dt>
+          <dd>
+            <strong>{severity[risk.severity]}</strong>
+            <SourceLinks {sources} sourceIds={[risk.harmSourceId]} />
+          </dd>
+        </div>
+        <div>
+          <dt>Exposición</dt>
+          <dd>
+            <strong>{exposure[risk.exposure]}</strong>
+            <SourceLinks {sources} sourceIds={risk.exposureSourceIds} />
+          </dd>
+        </div>
+      </dl>
+    </>
+  )}
+  <p class="note">
+    El nivel de riesgo se refiere al posible daño para una persona. No indica
+    cuántas personas se vieron afectadas ni atribuye responsabilidades.
+  </p>
+  <Link href="/metodologia/">Cómo evaluamos el riesgo</Link>
+</section>
+
+<style>
+  p {
+    margin-block-start: var(--space-3);
+  }
+
+  ul {
+    padding-inline-start: var(--space-5);
+  }
+
+  dl {
+    margin: 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  dl div,
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  dl div {
+    padding-block: var(--space-2);
+    border-block-start: 1px solid var(--border);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .note {
+    font-size: var(--text-small);
+    color: var(--muted-foreground);
+    margin-block-end: var(--space-2);
+  }
+</style>

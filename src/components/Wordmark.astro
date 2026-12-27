@@ -1,0 +1,25 @@
+---
+import Logo from "../../docs/identidad/huella-de-alerta.svg";
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<Logo class:list={["wordmark", { compact }]} aria-label="brechas.cl" />
+
+<style>
+  .wordmark {
+    inline-size: 10rem;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  @media (width > 62rem) {
+    .wordmark:not(.compact) {
+      inline-size: 12.5rem;
+    }
+  }
+</style>

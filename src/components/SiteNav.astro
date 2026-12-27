@@ -1,0 +1,57 @@
+---
+interface Props {
+  links: readonly { href: string; label: string }[];
+  active?: string;
+}
+
+const { links, active } = Astro.props;
+
+function current(href: string) {
+  if (active === href) return "page";
+  if (href.endsWith("/") && active?.startsWith(href)) return "location";
+}
+---
+
+<nav aria-label="Principal">
+  {links.map(({ href, label }) => (
+    <a href={href} aria-current={current(href)}>
+      {label}
+    </a>
+  ))}
+</nav>
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-links);
+  }
+
+  @media (max-width: 34rem) {
+    nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      inline-size: 100%;
+      column-gap: var(--space-3);
+      justify-items: start;
+    }
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-height);
+    font-size: var(--text-action);
+    font-weight: 620;
+    text-decoration: none;
+    border-block-end: 3px solid transparent;
+  }
+
+  a[aria-current] {
+    border-color: var(--alert);
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+</style>

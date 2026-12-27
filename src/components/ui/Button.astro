@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"button"> {
+  variant?: "primary" | "secondary";
+}
+
+const {
+  variant = "primary",
+  type = "button",
+  class: className,
+  ...attributes
+} = Astro.props;
+---
+
+<button
+  {type}
+  class:list={["action", className]}
+  data-variant={variant}
+  {...attributes}
+>
+  <slot />
+</button>
+
+<style>
+  button[data-variant="secondary"] {
+    color: var(--primary);
+    background: var(--surface);
+  }
+
+  button:disabled {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: var(--input);
+    cursor: not-allowed;
+  }
+</style>

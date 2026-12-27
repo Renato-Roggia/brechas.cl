@@ -1,0 +1,72 @@
+import type { PublicIncident, PublicOrganization } from "./public";
+
+const date = new Intl.DateTimeFormat("es-CL", {
+	dateStyle: "long",
+	timeZone: "UTC",
+});
+
+export function formatDate(iso: string) {
+	return date.format(new Date(iso));
+}
+
+export type OrganizationPresentation = PublicOrganization & {
+	displayName?: string;
+};
+
+// Compare equivalent spellings without rewriting the public label.
+export function labelKey(text: string) {
+	return text.normalize().replace(/\s+/g, " ");
+}
+
+// Label the full public directory before selecting an incident's organizations.
+export function labelOrganizations(
+	organizations: readonly PublicOrganization[],
+) {
+	const byName = Map.groupBy(organizations, ({ name }) => labelKey(name));
+	const directory = organizations.map((organization) => {
+		const { name } = organization;
+		let matches = byName.get(labelKey(name)) ?? [];
+		const qualifier: string[] = [];
+		for (const field of ["country", "sector", "id"] as const) {
+			if (matches.length < 2) break;
+			const value = organization[field];
+			qualifier.push(value);
+			matches = matches.filter(
+				(other) => labelKey(other[field]) === labelKey(value),
+			);
+		}
+		const displayName = qualifier.length
+			? `${name} (${qualifier.join(", ")})`
+			: name;
+		return { ...organization, displayName };
+	});
+
+	// A qualified label can itself be another public organization's literal name.
+	const byLabel = Map.groupBy(directory, ({ displayName }) =>
+		labelKey(displayName),
+	);
+	for (const matches of byLabel.values()) {
+		if (matches.length < 2) continue;
+		for (const item of matches) {
+			// Unique slugs distinguish new labels; keep existing labels reserved.
+			do {
+				item.displayName += ` (${item.id})`;
+			} while (byLabel.has(labelKey(item.displayName)));
+		}
+	}
+	return directory;
+}
+
+export const categoryLabels = {
+	identity: "Datos de identificación",
+	contact: "Datos de contacto",
+	account: "Datos de cuenta",
+	financial: "Datos financieros",
+	health: "Datos de salud",
+	biometric: "Datos biométricos",
+	location: "Datos de ubicación",
+	other: "Otros datos",
+} satisfies Record<
+	PublicIncident["dataCategories"][number]["category"],
+	string
+>;

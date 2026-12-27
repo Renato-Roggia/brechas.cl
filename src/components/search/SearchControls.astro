@@ -1,0 +1,219 @@
+---
+import { categoryLabels } from "../../registry/presentation";
+import Button from "../ui/Button.astro";
+import EmptyState from "../ui/EmptyState.astro";
+import FilterSelect from "../ui/FilterSelect.astro";
+import SearchField from "../ui/SearchField.astro";
+import { resultCount } from "./filters";
+
+interface Props {
+  sectors: Map<string, string>;
+  categories: Set<keyof typeof categoryLabels>;
+  count: number;
+}
+
+const { sectors, categories, count } = Astro.props;
+const sortedCategories = [...categories].sort((a, b) =>
+  categoryLabels[a].localeCompare(categoryLabels[b], "es-CL"),
+);
+---
+
+<search hidden aria-label="Buscar incidentes" id="filters">
+  <div class="query">
+    <SearchField
+      id="query"
+      label="Organización, título o resumen"
+      spellcheck="false"
+      autocorrect="off"
+      aria-describedby="hint"
+    />
+    <p id="hint">
+      Los resultados se actualizan mientras escribes. La búsqueda se hace en tu
+      navegador.
+    </p>
+  </div>
+  <FilterSelect id="sector" label="Sector" autocomplete="off">
+    <option value="">Todos</option>
+    {[...sectors].map(([sector, token]) => (
+      <option value={token}>{sector}</option>
+    ))}
+  </FilterSelect>
+  <FilterSelect id="risk" label="Riesgo para las personas" autocomplete="off">
+    <option value="">Todos</option>
+  </FilterSelect>
+  <FilterSelect
+    id="category"
+    label="Categoría de datos"
+    disabled={!categories.size}
+    autocomplete="off"
+  >
+    <option value="">Todas</option>
+    {sortedCategories.map((category) => (
+      <option value={category}>{categoryLabels[category]}</option>
+    ))}
+  </FilterSelect>
+  <Button variant="secondary">Limpiar filtros</Button>
+  <p id="selection" aria-hidden="true"></p>
+</search>
+<p role="status" id="count">
+  {resultCount(count)}
+</p>
+<div hidden id="no-matches">
+  <EmptyState title="No encontramos coincidencias.">
+    <p>
+      Prueba con otra palabra o limpia los filtros para ver todos los
+      incidentes.
+    </p>
+  </EmptyState>
+</div>
+
+<script>
+  import { matches, queryFromHash, resultCount } from "./filters";
+
+  const controls = document.getElementById("filters");
+  if (controls) {
+    const query = controls.querySelector<HTMLInputElement>("#query")!;
+    const sector = controls.querySelector<HTMLSelectElement>("#sector")!;
+    const risk = controls.querySelector<HTMLSelectElement>("#risk")!;
+    const category = controls.querySelector<HTMLSelectElement>("#category")!;
+    const selects = [sector, risk, category];
+    const selection = document.getElementById("selection")!;
+    const results = document.getElementById("results")!;
+    const count = document.getElementById("count")!;
+    const empty = document.getElementById("no-matches")!;
+
+    // Index only the title, organization names and summary, not the metadata.
+    const risks = new Map<string, string>();
+    const entries = Array.from(results.querySelectorAll("li"), (item) => {
+      const badge = item.querySelector<HTMLElement>("[data-risk]")!;
+      const level = badge.dataset.risk!;
+      risks.set(level, badge.textContent.trim());
+      return {
+        item,
+        text: Array.from(
+          item.querySelectorAll("h2, p"),
+          (node) => node.textContent,
+        ).join("\n"),
+        sectors: item.dataset.sectors!.split(" "),
+        risk: level,
+        categories: item.dataset.categories!.split(" "),
+      };
+    });
+    for (const level of ["low", "medium", "high", "critical", "undetermined"]) {
+      const label = risks.get(level);
+      if (label) risk.add(new Option(label, level));
+    }
+
+    function filter() {
+      const satisfies = matches({
+        query: query.value,
+        sector: sector.value,
+        risk: risk.value,
+        category: category.value,
+      });
+      let total = 0;
+      for (const entry of entries) {
+        entry.item.hidden = !satisfies(entry);
+        if (!entry.item.hidden) total++;
+      }
+      results.hidden = total === 0;
+      empty.hidden = total !== 0;
+      count.textContent = resultCount(total);
+
+      // Older native selects cannot wrap long values at large text sizes.
+      if (!CSS.supports("appearance", "base-select")) {
+        selection.textContent = selects
+          .filter((select) => select.value)
+          .map((select) => select.selectedOptions[0].text)
+          .join(" · ");
+      }
+    }
+
+    function clearFragment() {
+      if (location.hash.startsWith("#q=")) {
+        history.replaceState(
+          history.state,
+          "",
+          location.pathname + location.search,
+        );
+      }
+    }
+
+    function loadQuery() {
+      query.value = queryFromHash(location.hash);
+      sector.value = risk.value = category.value = "";
+      filter();
+    }
+
+    query.addEventListener("input", () => {
+      clearFragment();
+      filter();
+    });
+    for (const select of selects) {
+      select.addEventListener("change", filter);
+    }
+    controls.querySelector("button")!.addEventListener("click", () => {
+      clearFragment();
+      loadQuery();
+      query.focus();
+    });
+    window.addEventListener("hashchange", () => {
+      if (location.hash && !location.hash.startsWith("#q=")) return;
+      const focusedLink = results.querySelector("a:focus");
+      loadQuery();
+      if (focusedLink?.closest("li[hidden]")) query.focus();
+    });
+    loadQuery();
+    controls.hidden = false;
+  }
+</script>
+
+<style>
+  search:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+    gap: var(--space-4);
+    align-items: end;
+    padding: var(--space-4) min(var(--space-4), 4%);
+    background: var(--muted);
+    border-radius: var(--radius);
+  }
+
+  .query,
+  #selection {
+    grid-column: 1 / -1;
+  }
+
+  #selection:empty {
+    display: none;
+  }
+
+  search :global(select) {
+    appearance: base-select;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    column-gap: 0.25em;
+  }
+
+  search :global(select)::picker(select) {
+    appearance: base-select;
+    max-inline-size: 90vw;
+  }
+
+  search :global(option) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #hint {
+    color: var(--muted-foreground);
+    margin-block-start: var(--space-2);
+    font-size: var(--text-small);
+    max-inline-size: none;
+  }
+
+  #count {
+    margin-block-start: var(--space-5);
+    font-weight: 650;
+  }
+</style>

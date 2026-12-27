@@ -1,0 +1,192 @@
+---
+import { compiledContent, getHeadings } from "../../docs/metodologia.md";
+import EditorialTable from "../components/ui/EditorialTable.astro";
+import Link from "../components/ui/Link.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+// Sibling documents live on GitHub, not under the public route.
+const docs = "https://github.com/brechas-cl/brechas.cl/blob/main/docs/";
+const content = (await compiledContent()).replaceAll(
+  /href="([\w-]+\.md)(?=[#"])/g,
+  `href="${docs}$1`,
+);
+// Keep the compiled title and the single GFM table in their editorial positions.
+const parts = content.split(/(?<=<\/h1>)|<\/?table>/);
+if (parts.length !== 4) {
+  throw new Error("Expected one methodology heading and one risk matrix.");
+}
+const [title, introduction, matrix, explanation] = parts;
+const rows = matrix
+  .replaceAll("<th>", '<th scope="col">')
+  .replaceAll(/(<tr>\s*)<td>([^<]+)<\/td>/g, '$1<th scope="row">$2</th>');
+const sections = getHeadings().filter(({ depth }) => depth > 1);
+const description =
+  "Cómo verificamos las brechas de datos personales en Chile, evaluamos el riesgo para las personas y revisamos cada caso antes de publicar.";
+---
+
+<SiteLayout title="Metodología" {description}>
+  <article>
+    <header>
+      <Fragment set:html={title} />
+      <p class="lead">{description}</p>
+    </header>
+    <nav aria-label="En esta página">
+      <p class="kicker">En esta página</p>
+      <ul>
+        {sections.map(({ depth, slug, text }) => (
+          <li class:list={{ subsection: depth > 2 }}>
+            <Link href={`#${slug}`}>{text}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="prose">
+      <Fragment set:html={introduction} />
+      <p class="scroll-hint">
+        Puedes desplazar la tabla hacia los lados para ver todas las columnas.
+      </p>
+      <EditorialTable caption="Nivel de riesgo según la gravedad del daño y la exposición">
+        <Fragment set:html={rows} />
+      </EditorialTable>
+      <Fragment set:html={explanation} />
+    </div>
+  </article>
+  <Link slot="footer" href="#contenido">
+    Volver al inicio de la página
+  </Link>
+</SiteLayout>
+
+<style>
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  header {
+    grid-column: 1 / -1;
+    padding-block-end: var(--space-5);
+    border-block-end: 1px solid var(--border);
+  }
+
+  nav {
+    align-self: start;
+    font-size: var(--text-small);
+  }
+
+  nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav :global(a) {
+    display: block;
+    padding-block: var(--space-1);
+    font-weight: 600;
+  }
+
+  .subsection {
+    padding-inline-start: var(--space-4);
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .subsection :global(a) {
+    font-weight: 400;
+  }
+
+  .prose {
+    max-inline-size: var(--reading-width);
+  }
+
+  .prose :global(h2:not(:first-child)) {
+    margin-block-start: var(--space-7);
+    padding-block-start: var(--space-5);
+    border-block-start: 1px solid var(--border);
+  }
+
+  .prose :global(h3) {
+    margin-block-start: var(--space-6);
+  }
+
+  .prose :global(:is(ul, ol)) {
+    padding-inline-start: var(--space-5);
+  }
+
+  .prose :global(li + li) {
+    margin-block-start: var(--space-3);
+  }
+
+  .prose :global(li::marker) {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .prose :global(code) {
+    background: var(--muted);
+    font-family: var(--font-label);
+  }
+
+  .prose :global([role="region"]) {
+    margin-block: var(--space-5);
+  }
+
+  .scroll-hint {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+
+  @media (min-width: 35rem) {
+    .scroll-hint {
+      display: none;
+    }
+  }
+
+  @media (max-width: 35rem) {
+    .prose :global([role="region"]) {
+      container-type: inline-size;
+    }
+
+    .prose :global(caption) {
+      inline-size: 100cqi;
+    }
+
+    .prose :global(:is(caption, th:first-child)) {
+      position: sticky;
+      inset-inline-start: 0;
+    }
+
+    .prose :global(th:first-child) {
+      background: var(--background);
+      border-inline-end: 1px solid var(--border);
+    }
+
+    .prose :global(thead th:first-child) {
+      background: var(--muted);
+    }
+
+    @container (max-width: 16em) {
+      .prose :global(th:first-child) {
+        position: static;
+      }
+    }
+  }
+
+  @media (min-width: 60rem) {
+    article {
+      grid-template-columns: minmax(15rem, 19rem) minmax(
+          0,
+          var(--reading-width)
+        );
+      column-gap: var(--space-7);
+      justify-content: space-between;
+    }
+  }
+
+  @media (min-width: 60rem) and (min-height: 36rem) {
+    nav {
+      position: sticky;
+      inset-block-start: var(--space-5);
+    }
+  }
+</style>

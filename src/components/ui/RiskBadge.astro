@@ -1,0 +1,50 @@
+---
+import type { RiskAssessment } from "../../domain/risk";
+
+interface Props {
+  level: RiskAssessment["level"];
+}
+
+const { level } = Astro.props;
+const labels = {
+  low: "bajo",
+  medium: "medio",
+  high: "alto",
+  critical: "crítico",
+  undetermined: "indeterminado",
+} satisfies Record<Props["level"], string>;
+---
+
+<span data-risk={level}>Riesgo {labels[level]}</span>
+
+<style>
+  span {
+    display: inline-block;
+    border-inline-start: var(--space-1) solid;
+    padding-inline-start: var(--space-2);
+    font-size: var(--text-small);
+    line-height: 1.4;
+    font-weight: 700;
+  }
+
+  [data-risk="low"] {
+    color: var(--risk-low);
+  }
+
+  [data-risk="medium"] {
+    color: var(--risk-medium);
+  }
+
+  [data-risk="high"] {
+    color: var(--risk-high);
+  }
+
+  [data-risk="critical"] {
+    color: var(--risk-critical);
+  }
+
+  [data-risk="undetermined"] {
+    color: var(--risk-undetermined);
+    border-inline-start-style: dashed;
+  }
+</style>

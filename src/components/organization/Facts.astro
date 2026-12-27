@@ -1,0 +1,58 @@
+---
+import type { PublicOrganization } from "../../registry/public";
+
+interface Props {
+  organization: PublicOrganization;
+}
+
+const { sector, ownership, country } = Astro.props.organization;
+---
+
+<dl>
+  <div>
+    <dt>Sector</dt>
+    <dd>{sector}</dd>
+  </div>
+  <div>
+    <dt>Tipo de entidad</dt>
+    <dd>{ownership === "public" ? "Pública" : "Privada"}</dd>
+  </div>
+  <div>
+    <dt>País de la sede</dt>
+    <dd>{country}</dd>
+  </div>
+</dl>
+
+<style>
+  dl {
+    display: grid;
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  dt {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (min-width: 34rem) {
+    dl {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    dl > div {
+      display: block;
+    }
+  }
+</style>
