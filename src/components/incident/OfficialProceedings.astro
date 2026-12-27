@@ -1,4 +1,5 @@
 ---
+import { proceedingLabels } from "../../registry/presentation";
 import type { PublicIncident, PublicSource } from "../../registry/public";
 import SourceLinks from "./SourceLinks.astro";
 import TimelineDate from "./TimelineDate.astro";
@@ -9,36 +10,6 @@ interface Props {
 }
 
 const { proceedings, sources } = Astro.props;
-type Proceeding = Props["proceedings"][number];
-
-const kinds: Record<Proceeding["kind"], string> = {
-  information_request: "Solicitud de antecedentes",
-  investigation: "Investigación",
-  resolution: "Resolución",
-  appeal: "Recurso",
-  final_sanction: "Sanción firme",
-  closure: "Cierre del procedimiento",
-};
-
-const statuses: Record<Proceeding["status"], string> = {
-  issued: "Emitida",
-  open: "Abierta",
-  closed_without_sanction: "Cierre sin sanción",
-  closed: "Cerrada",
-  appealed: "Impugnada",
-  final: "Firme",
-  pending: "Pendiente",
-  upheld: "Acogido",
-  dismissed: "Rechazado",
-};
-
-function statusLabel({ kind, status }: Proceeding) {
-  if (kind === "investigation" && status === "closed_without_sanction") {
-    return "Cerrada sin sanción";
-  }
-  if (kind === "closure" && status === "closed") return "Cerrado";
-  return statuses[status];
-}
 ---
 
 {proceedings.length > 0 && (
@@ -49,45 +20,52 @@ function statusLabel({ kind, status }: Proceeding) {
       y de la evaluación de riesgo para las personas.
     </p>
     <ol role="list">
-      {proceedings.map((action) => (
-        <li id={`actuacion-${action.id}`} tabindex="-1">
-          <h3>{kinds[action.kind]}</h3>
-          <dl>
-            <div>
-              <dt>Autoridad</dt>
-              <dd>{action.authority}</dd>
-            </div>
-            <div>
-              <dt>Fecha</dt>
-              <dd>
-                <TimelineDate
-                  date={action.date}
-                  approximate={action.approximate}
-                />
-              </dd>
-            </div>
-            <div>
-              <dt>Estado</dt>
-              <dd>{statusLabel(action)}</dd>
-            </div>
-          </dl>
-          <p>{action.detail}</p>
-          {action.kind === "information_request" && (
-            <p>
-              Por sí sola, la solicitud no confirma la brecha, no acredita una
-              infracción ni implica una sanción.
-            </p>
-          )}
-          {action.relatedId && (
-            <p>
-              <a href={`#actuacion-${action.relatedId}`}>
-                Ver resolución impugnada en esta ficha
-              </a>
-            </p>
-          )}
-          <SourceLinks {sources} sourceIds={[action.sourceId]} />
-        </li>
-      ))}
+      {proceedings.map((action) => {
+        const { kind, status } = proceedingLabels(action);
+        return (
+          <li id={`actuacion-${action.id}`} tabindex="-1">
+            <h3>
+              <data value={kind.value}>{kind.label}</data>
+            </h3>
+            <dl>
+              <div>
+                <dt>Autoridad</dt>
+                <dd>{action.authority}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>
+                  <TimelineDate
+                    date={action.date}
+                    approximate={action.approximate}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  <data value={status.value}>{status.label}</data>
+                </dd>
+              </div>
+            </dl>
+            <p>{action.detail}</p>
+            {action.kind === "information_request" && (
+              <p>
+                Por sí sola, la solicitud no confirma la brecha, no acredita una
+                infracción ni implica una sanción.
+              </p>
+            )}
+            {action.relatedId && (
+              <p>
+                <a href={`#actuacion-${action.relatedId}`}>
+                  Ver resolución impugnada en esta ficha
+                </a>
+              </p>
+            )}
+            <SourceLinks {sources} sourceIds={[action.sourceId]} />
+          </li>
+        );
+      })}
     </ol>
   </section>
 )}

@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { registrySchema } from "../src/domain/validation";
+import { assertPublicOutput } from "../src/registry/output";
 import {
 	incident,
 	publicCopy,
@@ -10,8 +11,12 @@ import {
 } from "./fixtures/registry";
 import { createAstroSite } from "./helpers/astro-site";
 
-function authorize(item: unknown) {
-	const data = registrySchema.parse({ ...registry, incidents: [item] });
+function authorize(item: unknown, sources = registry.sources) {
+	const data = registrySchema.parse({
+		...registry,
+		sources,
+		incidents: [item],
+	});
 	const authorized = syntheticAuthorization(data.incidents[0], data);
 	return { ...data, incidents: [authorized] };
 }
@@ -84,4 +89,60 @@ test("official proceedings distinguish a closure without sanction from an appeal
 	expect(row("request")).toContain('href="#fuente-request"');
 	expect(html).not.toContain("Sanción firme");
 	expect(html).not.toContain('id="historial-editorial"');
+}, 30_000);
+
+test("only published proceeding labels can match uncited source titles", () => {
+	const { dist, build } = createAstroSite();
+	const authorized = authorize(
+		{
+			...incident,
+			publicCopy,
+			proceedings: [
+				{
+					id: "closure",
+					authority: "Autoridad fiscalizadora ficticia",
+					date: "2026-01-10",
+					sourceId: "findings",
+					kind: "closure",
+					status: "closed_without_sanction",
+					detail: "Se cerró el expediente de fiscalización.",
+				},
+			],
+		},
+		[
+			...registry.sources,
+			...[
+				"Cierre sin sanción",
+				"Cierre del procedimiento",
+				"Cerrada sin sanción",
+			].map((title, index) => ({
+				...registry.sources[0],
+				id: `uncited-${index}`,
+				title,
+				url: `https://synthetic.test/uncited-${index}`,
+			})),
+		],
+	);
+	build(authorized);
+	const path = join(dist, "brechas", incident.id, "index.html");
+	const html = readFileSync(path, "utf8");
+	expect(html).toMatch(
+		/<data value="closure"[^>]*>Cierre del procedimiento<\/data>/,
+	);
+	expect(html).toMatch(
+		/<data value="closure:closed_without_sanction"[^>]*>Cierre sin sanción<\/data>/,
+	);
+	for (const leak of [
+		"<p>Cierre sin sanción</p>",
+		"<p>Cierre del procedimiento</p>",
+		'<data value="closure">Cierre sin sanción</data>',
+		'<data value="closure:closed_without_sanction">Cierre sin sanción.</data>',
+		'<data value="investigation:closed_without_sanction">Cierre sin sanción</data>',
+		'<data value="investigation:closed_without_sanction">Cerrada sin sanción</data>',
+	]) {
+		writeFileSync(path, html.replace("</body>", `${leak}</body>`));
+		expect(() => assertPublicOutput(authorized, dist)).toThrow(
+			"Unsafe static output",
+		);
+	}
 }, 30_000);
