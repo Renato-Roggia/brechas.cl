@@ -3,6 +3,7 @@ import {
 	cpSync,
 	mkdirSync,
 	mkdtempSync,
+	readFileSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
@@ -22,6 +23,7 @@ import {
 	syntheticAuthorization,
 	syntheticReview,
 } from "./fixtures/registry";
+import { createAstroSite } from "./helpers/astro-site";
 
 function output() {
 	const root = mkdtempSync(join(tmpdir(), "brechas-output-"));
@@ -606,6 +608,55 @@ const simpleIds = registrySchema.parse({
 	incidents: ["pruebasintetica", "791"].map((id) => ({ ...incident, id })),
 });
 
+test("compiled theme and verification controls do not expose omitted IDs", () => {
+	const site = createAstroSite();
+	const omitted = [
+		"dark",
+		"light",
+		"system",
+		"focusin",
+		"summary",
+		"theme-switcher",
+		"theme-label",
+		"data-theme-init",
+		"data-theme",
+		"verified",
+		"data-verification",
+		"in-review",
+		"unverified",
+		"excluded",
+		"sun",
+		"moon",
+		"check",
+		"badge",
+	];
+	const data = registrySchema.parse({
+		...registry,
+		incidents: [current, ...omitted.map((id) => ({ ...incident, id }))],
+	});
+	site.build(data);
+	const page = readFileSync(join(site.dist, "index.html"), "utf8");
+	expect(page).toContain("Verificado");
+	for (const altered of [
+		page.replace("</script>", " </script>"),
+		`${page}<a href="/brechas/theme-switcher/">Ver</a>`,
+		`${page}<span data-verification="verified">Verificado</span>`,
+		`${page}<p>theme-label</p>`,
+		`${page}<div data-id="data-theme-init"></div>`,
+		page.replace("</script>", 'const id = "focusin";</script>'),
+		page.replace('value="dark"', 'value="dark" data-id="dark"'),
+		`${page}<button type="button" value="light">Otro</button>`,
+		`${page}<a href="/brechas/dark/">Ver</a>`,
+		`${page}<p>summary</p>`,
+		`${page}<meta name="description" content="system">`,
+	]) {
+		add(site.dist, "index.html", altered);
+		expect(() => assertPublicOutput(data, site.dist)).toThrow(
+			/^Unsafe static output$/,
+		);
+	}
+}, 30000);
+
 test("only accepts unmodified local fonts, even for a registry without omitted markers", () => {
 	const dist = output();
 	const empty = { organizations: [], incidents: [], sources: [] };
@@ -623,11 +674,17 @@ test("only accepts unmodified local fonts, even for a registry without omitted m
 
 test("SVG geometry can coincide with an omitted ID but SVG links and data cannot", () => {
 	const dist = output();
-	add(dist, "drawing.svg", '<svg><circle r="791"/></svg>');
+	add(
+		dist,
+		"drawing.svg",
+		'<svg stroke-width="791"><circle r="791"/><rect width="791" x="791" ry="791"/><line x1="791" y2="791"/></svg>',
+	);
 	assertPublicOutput(simpleIds, dist);
 	for (const tag of [
 		'<a href="/brechas/791/"/>',
 		'<circle r="791" data-id="791"/>',
+		'<rect rx="791" data-id="791"/>',
+		'<line x1="791" href="/brechas/791/"/>',
 		"<text>791</text>",
 	]) {
 		add(dist, "drawing.svg", `<svg>${tag}</svg>`);
