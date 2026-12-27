@@ -5,35 +5,27 @@ interface Props extends HTMLAttributes<"button"> {
   variant?: "primary" | "secondary";
 }
 
-const { variant = "primary", type = "button", ...attributes } = Astro.props;
+const {
+  variant = "primary",
+  type = "button",
+  class: className,
+  ...attributes
+} = Astro.props;
 ---
 
-<button {type} data-variant={variant} {...attributes}>
+<button
+  {type}
+  class:list={["action", className]}
+  data-variant={variant}
+  {...attributes}
+>
   <slot />
 </button>
 
 <style>
-  button {
-    min-block-size: var(--control-height);
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--primary);
-    border-radius: var(--radius);
-    color: var(--primary-foreground);
-    background: var(--primary);
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-  }
-
   button[data-variant="secondary"] {
     color: var(--primary);
     background: var(--surface);
-  }
-
-  button:enabled:hover {
-    color: var(--primary-foreground);
-    background: var(--primary-hover);
   }
 
   button:disabled {

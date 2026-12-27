@@ -24,13 +24,13 @@ function current(href: string) {
   nav {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--space-5);
+    column-gap: var(--space-links);
   }
 
-  @media (max-width: 32rem) {
+  @media (max-width: 34rem) {
     nav {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
       inline-size: 100%;
       column-gap: var(--space-3);
       justify-items: start;
@@ -41,15 +41,14 @@ function current(href: string) {
     display: flex;
     align-items: center;
     min-block-size: var(--control-height);
-    font-size: var(--text-small);
-    font-weight: 600;
+    font-size: var(--text-action);
+    font-weight: 620;
     text-decoration: none;
     border-block-end: 3px solid transparent;
   }
 
   a[aria-current] {
-    color: var(--foreground);
-    border-color: var(--accent);
+    border-color: var(--alert);
   }
 
   a:hover {

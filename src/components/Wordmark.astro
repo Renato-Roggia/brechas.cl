@@ -1,22 +1,25 @@
-<span>
-  <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
-    <path d="M1 2H14V12L8 18V30H1ZM18 2H31V30H12V20L18 14Z" />
-  </svg>
-  brechas.cl
-</span>
+---
+import Logo from "../../docs/identidad/huella-de-alerta.svg";
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<Logo class:list={["wordmark", { compact }]} aria-label="brechas.cl" />
 
 <style>
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font: 800 var(--text-section) / 1 var(--font-body);
-    letter-spacing: -0.055em;
+  .wordmark {
+    inline-size: 10rem;
+    max-inline-size: 100%;
+    block-size: auto;
   }
 
-  svg {
-    inline-size: 1em;
-    block-size: 1em;
-    color: var(--primary);
+  @media (width > 62rem) {
+    .wordmark:not(.compact) {
+      inline-size: 12.5rem;
+    }
   }
 </style>

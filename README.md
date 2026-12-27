@@ -1,10 +1,17 @@
-# brechas.cl
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/identidad/huella-de-alerta-negativo.svg">
+    <img src="docs/identidad/huella-de-alerta.svg" width="320" alt="brechas.cl">
+  </picture>
+</h1>
 
-[![Integración continua](https://github.com/brechas-cl/brechas.cl/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/brechas-cl/brechas.cl/actions/workflows/ci.yml)
-[![Cobertura de pruebas en Codecov](https://codecov.io/gh/brechas-cl/brechas.cl/branch/main/graph/badge.svg)](https://app.codecov.io/gh/brechas-cl/brechas.cl)
-[![Última versión publicada](https://img.shields.io/github/v/release/brechas-cl/brechas.cl?label=versi%C3%B3n)](https://github.com/brechas-cl/brechas.cl/releases)
+<p align="center"><strong>Registro público de brechas de seguridad en Chile</strong></p>
 
-**Registro público de brechas de seguridad en Chile**
+<p align="center">
+  <a href="https://github.com/brechas-cl/brechas.cl/actions/workflows/ci.yml"><img src="https://github.com/brechas-cl/brechas.cl/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="Integración continua"></a>
+  <a href="https://app.codecov.io/gh/brechas-cl/brechas.cl"><img src="https://codecov.io/gh/brechas-cl/brechas.cl/branch/main/graph/badge.svg" alt="Cobertura de pruebas en Codecov"></a>
+  <a href="https://github.com/brechas-cl/brechas.cl/releases"><img src="https://img.shields.io/github/v/release/brechas-cl/brechas.cl?label=versi%C3%B3n" alt="Última versión publicada"></a>
+</p>
 
 Iniciativa independiente, gratuita y de código abierto. Estamos preparando el registro. Todavía no publicamos incidentes ni recibimos denuncias.
 
@@ -28,6 +35,10 @@ Transparencia, independencia, rigor, privacidad, imparcialidad, responsabilidad,
 
 La [metodología editorial](docs/metodologia.md) explica cómo verificamos una brecha y evaluamos el riesgo para las personas. Cruzamos la gravedad del daño con la evidencia de exposición. Si faltan antecedentes esenciales, el riesgo queda indeterminado, incluso cuando la brecha está verificada.
 
+## Identidad visual
+
+**Huella de alerta** combina una huella digital y un signo de exclamación. La [guía de identidad visual](docs/identidad/README.md) reúne los archivos de la marca y explica cómo usar el logotipo, el color y la tipografía. Consulta el [sistema de diseño](docs/diseno.md) para usar los componentes de Astro y revisar la muestra local.
+
 ## Desarrollo
 
 Usa Node.js 24 LTS y pnpm 11.25.0. Desde la raíz del repositorio ejecuta
@@ -50,3 +61,5 @@ Consulta la [decisión de arquitectura](docs/architecture/decisions/0001-static.
 ## Créditos
 
 Proyecto chileno independiente inspirado en [brechas.es](https://github.com/midudev/brechas.es), de Miguel Ángel Durán (midudev). Código bajo [licencia MIT](LICENSE).
+
+El sitio sirve localmente [DM Sans](https://github.com/googlefonts/dm-fonts), de The DM Sans Project Authors, bajo la [SIL Open Font License 1.1](public/dm-sans-OFL.txt).

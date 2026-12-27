@@ -105,7 +105,7 @@ La verificación y el nivel de riesgo son evaluaciones distintas. Ninguna reempl
 
 ### Qué comprueba la compilación
 
-Usa `pnpm build` tanto en tu equipo como en la integración continua. Después de que Astro genera el sitio, el comando recorre `dist/` completo. Revisa los nombres de archivos y directorios y lee cada archivo como texto UTF-8, sin filtrar por extensión. Esto incluye HTML y metadatos, datos, índices de búsqueda, scripts y archivos copiados desde `public/`. Ejecutar `astro build` directamente omite este control.
+Usa `pnpm build` tanto en tu equipo como en la integración continua. Después de que Astro genera el sitio, el comando recorre `dist/` completo. Revisa los nombres de archivos y directorios. Para los archivos `.woff2` solo acepta copias idénticas, byte por byte, de DM Sans del paquete instalado en la carpeta de recursos de Astro (`_astro/`). Lee el resto como texto UTF-8, incluidos HTML y metadatos, datos, índices de búsqueda, scripts y archivos copiados desde `public/`. Al buscar identificadores, distingue las dimensiones numéricas de imágenes y figuras SVG de sus enlaces y textos. Ejecutar `astro build` directamente omite este control.
 
 El control compara el registro validado con la [misma selección pública que usa el sitio](architecture/decisions/0004-publication.md). Busca campos internos, identificadores, enlaces y textos que quedaron fuera de la selección. Una ficha autorizada puede compartir una fuente, una organización o un texto con otra que se omitió. Por eso, los valores presentes en la selección pública no bastan para señalar una filtración.
 

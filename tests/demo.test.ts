@@ -2,19 +2,18 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import {
 	cpSync,
-	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { isDeepStrictEqual } from "node:util";
 import { assert, expect, onTestFinished, test } from "vitest";
+import { prepareIsolatedSite } from "../scripts/isolated-site";
 import { projectPublicRegistry } from "../src/domain/publication";
 import { loadRegistry } from "../src/registry/load";
 
@@ -58,29 +57,14 @@ test("changing the shared report invalidates only the two decisions that depend 
 function emptySite() {
 	const root = mkdtempSync(join(tmpdir(), "brechas-demo-test-"));
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+	prepareIsolatedSite(root);
 	for (const path of [
-		"package.json",
-		"astro.config.mjs",
-		"tsconfig.json",
-		"src",
-		"docs/metodologia.md",
 		"scripts/demo.ts",
+		"scripts/isolated-site.ts",
 		"tests/fixtures/demo.json",
 	]) {
-		cpSync(path, join(root, path), {
-			recursive: true,
-			filter: (file) => resolve(file) !== resolve("src/content"),
-		});
+		cpSync(path, join(root, path));
 	}
-	mkdirSync(join(root, "node_modules"));
-	for (const name of ["astro", "jsonc-parser"]) {
-		symlinkSync(
-			resolve("node_modules", name),
-			join(root, "node_modules", name),
-			"junction",
-		);
-	}
-	mkdirSync(join(root, "src/content"));
 	writeFileSync(
 		join(root, "src/content/registry.json"),
 		'{"organizations":[],"incidents":[],"sources":[]}',
@@ -92,6 +76,15 @@ function emptySite() {
 	return root;
 }
 
+function expectFontLicense(license: string) {
+	const original = readFileSync(
+		"node_modules/@fontsource-variable/dm-sans/LICENSE",
+		"utf8",
+	);
+	const normalize = (text: string) => text.replace(/[ \t\r]+$/gm, "").trim();
+	expect(normalize(license)).toBe(normalize(original));
+}
+
 function expectEmptyBuild(root: string) {
 	const result = spawnSync(process.execPath, ["src/registry/build-site.ts"], {
 		cwd: root,
@@ -99,6 +92,10 @@ function expectEmptyBuild(root: string) {
 	});
 	expect(result.status).toBe(0);
 	const dist = join(root, "dist");
+	expect(
+		readdirSync(join(dist, "_astro")).some((asset) => asset.endsWith(".woff2")),
+	).toBe(true);
+	expectFontLicense(readFileSync(join(dist, "dm-sans-OFL.txt"), "utf8"));
 	const empty = { organizations: [], incidents: [], sources: [] };
 	const probe = readFileSync(join(dist, "public-probe.json"), "utf8");
 	expect(isDeepStrictEqual(JSON.parse(probe), empty)).toBe(true);
@@ -117,7 +114,6 @@ function expectEmptyBuild(root: string) {
 
 test("the demo rejects an unpublished case in a copied asset without logging its path or contents", () => {
 	const root = emptySite();
-	mkdirSync(join(root, "public"));
 	writeFileSync(join(root, "public/rejected-marker.txt"), "demo-pendiente");
 	const result = spawnSync(
 		process.execPath,
@@ -153,6 +149,9 @@ test("the local demo serves only the public build and leaves cached ordinary bui
 	}
 	assert(url, "The demo should announce fictional data and its loopback URL");
 	expect((await fetch(url)).status).toBe(200);
+	expectFontLicense(
+		await (await fetch(new URL("dm-sans-OFL.txt", url))).text(),
+	);
 	const response = await fetch(new URL("public-probe.json", url));
 	const expected = Response.json(projectPublicRegistry(loadRegistry(demo)));
 	expect(isDeepStrictEqual(await response.json(), await expected.json())).toBe(

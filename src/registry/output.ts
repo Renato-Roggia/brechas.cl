@@ -95,6 +95,14 @@ function idContexts(
 			return tag.replace(
 				/\s([\w-]+)=(["'])([a-z0-9]+)\2/gi,
 				(attribute, name, _, value) => {
+					// Drawing dimensions are not registry IDs. Keep href, data and text.
+					if (
+						/^\d+$/.test(value) &&
+						/^(?:(?:svg|img|pattern):(?:width|height)|pattern:[xy]|circle:(?:cx|cy|r)|path:stroke-width)$/.test(
+							`${element}:${name}`,
+						)
+					)
+						return "";
 					if (
 						/^(id|for|class|role|tabindex|aria-describedby|aria-labelledby)$/i.test(
 							name,
@@ -329,8 +337,24 @@ function inspect(registry: Registry, dist: string) {
 			const path = join(directory, file.name);
 			if (file.isDirectory()) scan(path);
 			else if (file.isFile()) {
+				// Compressed bytes can resemble routes or TSV cells. Only accept
+				// exact copies of the font files from the locked dependency.
+				if (file.name.endsWith(".woff2")) {
+					const match =
+						/^(dm-sans-(?:latin|latin-ext|extra)-wght-normal)\.[\w-]+\.woff2$/.exec(
+							file.name,
+						);
+					if (!match || directory !== join(dist, "_astro"))
+						throw new Error("Unexpected font");
+					const source = import.meta.resolve(
+						`@fontsource-variable/dm-sans/files/${match[1]}.woff2`,
+					);
+					if (!readFileSync(path).equals(readFileSync(new URL(source))))
+						throw new Error("Unexpected font");
+					continue;
+				}
 				const text = readFileSync(path, "utf8");
-				const pageDirectory = file.name.endsWith(".html")
+				const pageDirectory = /\.(?:html|svg)$/.test(file.name)
 					? directory
 					: undefined;
 				check(text, pageDirectory);

@@ -37,6 +37,10 @@ test("the shared header links to real destinations and marks the current page or
 	]) {
 		const html = page(dist, path);
 		const header = html.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? "";
+		expect(html).toMatch(/<link\b[^>]*rel="icon"[^>]*href="\/favicon\.svg"/);
+		const wordmark = /<svg\b(?=[^>]*role="img")[^>]*aria-label="brechas\.cl"/;
+		expect(header).toMatch(wordmark);
+		expect(html.split("<footer")[1]).toMatch(wordmark);
 		const links = [...header.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)];
 		expect(links.map(([, href]) => href)).toEqual([...pages, "/#proyecto"]);
 		const current = links.filter(([tag]) => tag.includes("aria-current="));
@@ -63,7 +67,7 @@ test("the empty homepage explains preparation in Chilean Spanish without scripts
 	const main = html.match(/<main\b[^>]*>(.*?)<\/main>/s)?.[1] ?? "";
 	const intro = main.split('id="proyecto"')[0];
 	expect(intro).toContain("Registro en preparación");
-	expect(intro).toContain("Aún no hay fichas publicadas");
+	expect(text(intro)).toContain("código abierto. Aún no hay fichas publicadas");
 	expect(intro).toContain('href="/metodologia/"');
 	expect(text(intro)).not.toMatch(/\d/);
 }, 60_000);
@@ -151,7 +155,8 @@ function expectLocalSearch(html: string) {
 
 function expectCharter(html: string) {
 	expect(html).toContain('lang="es-CL"');
-	expect(html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1].trim()).toBe(
+	expect(html).toMatch(/<img\b[^>]*src="\/huella-digital\.svg"[^>]*alt=""/);
+	expect(text(html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1] ?? "")).toBe(
 		"Registro público de brechas de seguridad en Chile",
 	);
 	const parts = html.split('id="proyecto"');
