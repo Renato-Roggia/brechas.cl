@@ -7,6 +7,8 @@ import {
 	projectPublicRegistry,
 } from "../domain/publication.ts";
 import type { Registry } from "../domain/validation.ts";
+import { downloadFiles } from "./downloads.ts";
+import { feedFiles } from "./feeds.ts";
 import {
 	categoryLabels,
 	labelOrganizations,
@@ -86,6 +88,88 @@ function markers(snapshot: unknown) {
 
 function routePath(path: string) {
 	return new RegExp(`/${path}(?:/|(?:\\.html)?(?=["'?#<>\\s]|$))`);
+}
+
+const repository = "https://github.com/brechas-cl/brechas.cl";
+const docs = `${repository}/blob/main/docs/`;
+const contract = `${docs}contrato-datos.md`;
+const license = "https://creativecommons.org/licenses/by/4.0/deed.es";
+type PortalContext =
+	| "directory"
+	| "navigation"
+	| "home"
+	| "metodologia"
+	| "datos"
+	| "estadisticas";
+
+// Consume each fixed link once. Preserve other attributes, text and scripts.
+function portalContexts(
+	html: string,
+	page: PortalContext,
+	downloads: ReadonlySet<string>,
+) {
+	const current =
+		page === "datos"
+			? "page"
+			: page === "estadisticas"
+				? "location"
+				: undefined;
+	let navigation = true;
+	let badge = page === "datos";
+	const alternates = new Set([
+		'<link rel="alternate" type="application/rss+xml" title="brechas.cl · RSS" href="/rss.xml">',
+		'<link rel="alternate" type="application/atom+xml" title="brechas.cl · Atom" href="/atom.xml">',
+	]);
+	const references = new Set<string>();
+	if (page === "home") {
+		references.add(repository);
+		references.add(`${docs}fundamentos.md`);
+	} else if (page === "metodologia") {
+		references.add(`${docs}fundamentos.md`);
+		references.add(`${docs}roadmap.md`);
+		references.add(
+			`${docs}registro.md#c%C3%B3mo-registrar-o-renovar-la-revisi%C3%B3n-editorial`,
+		);
+	}
+	const links = new Set(
+		page === "datos"
+			? [contract, license, "/estadisticas/", ...downloads]
+			: page === "estadisticas"
+				? ["/datos/"]
+				: [],
+	);
+	return html.replace(
+		/<script\b[^>]*>.*?<\/script>|(<span class="badge" data-astro-cid-\w+>Contrato v1<\/span>)|(<a href="\/datos\/"(?: aria-current="(location|page)")? data-astro-cid-\w+>Datos<\/a>)|<[a-z][^>]*>/gis,
+		(tag, version, nav, active) => {
+			if (alternates.delete(tag)) return tag.replace('rel="alternate"', "");
+			if (badge && version) {
+				badge = false;
+				return tag.replace("Contrato v1", "Contrato \uFFFC");
+			}
+			if (navigation && nav && active === current) {
+				navigation = false;
+				return tag.replace("/datos/", "").replace('"location"', '""');
+			}
+			if (references.size) {
+				const anchor = /^<a href="([^"]+)"( data-astro-cid-\w+)?>$/.exec(tag);
+				if (
+					anchor &&
+					Boolean(anchor[2]) === (page === "home") &&
+					references.delete(anchor[1])
+				)
+					return tag.replace(anchor[1], "");
+			}
+			const link =
+				/^<a href="([^"]+)"( download)? data-astro-cid-\w+="true" data-astro-cid-\w+>$/.exec(
+					tag,
+				);
+			if (!link) return tag;
+			const [, href, download] = link;
+			return Boolean(download) === downloads.has(href) && links.delete(href)
+				? tag.replace(href, "")
+				: tag;
+		},
+	);
 }
 
 // Ignore only the interface's own attributes and printed fragment examples.
@@ -277,8 +361,27 @@ function omittedMarkers(registry: Registry, projected: PublicRegistry) {
 	return omitted;
 }
 
-function inspect(registry: Registry, dist: string) {
+type OutputOptions =
+	{ requireOpenData?: false } | { requireOpenData: true; generatedAt: string };
+
+function inspect(registry: Registry, dist: string, options: OutputOptions) {
+	const { requireOpenData } = options;
 	const projected = projectPublicRegistry(registry);
+	// Recompute every byte from the same authorized snapshot read before Astro
+	// started. Schema keys, enum values and XML syntax are not registry IDs.
+	const expected = new Map<string, string>();
+	const dataRoot = join(dist, "data");
+	const downloads = new Set<string>();
+	if (requireOpenData) {
+		for (const [file, body] of Object.entries(downloadFiles(projected))) {
+			expected.set(join(dataRoot, "v1", file), body);
+			downloads.add(`/data/v1/${file}`);
+		}
+		for (const [file, body] of Object.entries(
+			feedFiles(projected, options.generatedAt),
+		))
+			expected.set(join(dist, file), body);
+	}
 	// A public ID in one collection never authorizes a route in the other.
 	function omittedIds(collection: "incidents" | "organizations") {
 		const ids = new Set(registry[collection].map(({ id }) => id));
@@ -331,7 +434,11 @@ function inspect(registry: Registry, dist: string) {
 			publicLabels.set(status.value, status.label);
 		}
 	}
-	function check(text: string, pageDirectory?: string) {
+	function check(
+		text: string,
+		pageDirectory?: string,
+		context?: PortalContext,
+	) {
 		if (internalField.test(text) || internalKey.test(text)) {
 			throw new Error("Unsafe static output");
 		}
@@ -352,9 +459,12 @@ function inspect(registry: Registry, dist: string) {
 			)
 		)
 			throw new Error("Unsafe static output");
+		if (context && context !== "directory" && omitted.size)
+			links = portalContexts(links, context, downloads);
 		for (const [marker, overlaps] of omitted) {
 			if (!text.includes(marker)) continue;
 			const isId = collections.some(([, ids]) => ids.has(marker));
+			if (context === "directory" && isId && marker === text) continue;
 			// Keep JSON strings valid while masking complete occurrences for this marker.
 			let candidate = maskCategory(isId ? links : text, marker);
 			for (const complete of overlaps)
@@ -382,8 +492,29 @@ function inspect(registry: Registry, dist: string) {
 				)
 			)
 				throw new Error("Unsafe static output");
-			check(file.name);
 			const path = join(directory, file.name);
+			const body = expected.get(path);
+			if (body !== undefined) {
+				if (!file.isFile() || !readFileSync(path).equals(Buffer.from(body)))
+					throw new Error("Unexpected public data");
+				expected.delete(path);
+				files++;
+				continue;
+			}
+			if (
+				requireOpenData &&
+				(directory === dataRoot || directory === join(dataRoot, "v1"))
+			) {
+				if (directory !== dataRoot || file.name !== "v1" || !file.isDirectory())
+					throw new Error("Unexpected download");
+			} else if (!requireOpenData || path !== dataRoot) {
+				const portalDirectory =
+					requireOpenData &&
+					directory === dist &&
+					file.isDirectory() &&
+					(file.name === "datos" || file.name === "estadisticas");
+				check(file.name, undefined, portalDirectory ? "directory" : undefined);
+			}
 			if (file.isDirectory()) scan(path);
 			else if (file.isFile()) {
 				// Compressed bytes can resemble routes or TSV cells. Only accept
@@ -406,7 +537,18 @@ function inspect(registry: Registry, dist: string) {
 				const pageDirectory = /\.(?:html|svg)$/.test(file.name)
 					? directory
 					: undefined;
-				check(text, pageDirectory);
+				let context: PortalContext | undefined;
+				if (requireOpenData && file.name === "index.html") {
+					context = directory === dist ? "home" : "navigation";
+					for (const section of [
+						"datos",
+						"estadisticas",
+						"metodologia",
+					] as const) {
+						if (directory === join(dist, section)) context = section;
+					}
+				}
+				check(text, pageDirectory, context);
 				// Astro's define:vars escapes '<' in inline JSON.
 				const decoded = text
 					.replace(/\\u003[cC]/g, "<")
@@ -415,18 +557,22 @@ function inspect(registry: Registry, dist: string) {
 					.replaceAll("&lt;", "<")
 					.replaceAll("&gt;", ">")
 					.replaceAll("&amp;", "&");
-				if (decoded !== text) check(decoded, pageDirectory);
+				if (decoded !== text) check(decoded, pageDirectory, context);
 				files++;
 			} else throw new Error("Unexpected output type");
 		}
 	}
 	if (lstatSync(dist).isDirectory()) scan(dist);
-	if (!files) throw new Error("Missing output");
+	if (!files || expected.size) throw new Error("Missing output");
 }
 
-export function assertPublicOutput(registry: Registry, dist: string) {
+export function assertPublicOutput(
+	registry: Registry,
+	dist: string,
+	options: OutputOptions = {},
+) {
 	try {
-		inspect(registry, dist);
+		inspect(registry, dist, options);
 	} catch {
 		// File system errors can contain a rejected path.
 		throw new Error("Unsafe static output");
