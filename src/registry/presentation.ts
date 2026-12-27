@@ -70,3 +70,12 @@ export const categoryLabels = {
 	PublicIncident["dataCategories"][number]["category"],
 	string
 >;
+
+export const responseLabels = {
+	statement: "Declaración",
+	announcement: "Anuncio",
+	implementation: "Medida ejecutada",
+	outcome: "Resultado acreditado",
+	update: "Actualización",
+	denial: "Desmentido",
+} satisfies Record<PublicIncident["responses"][number]["kind"], string>;

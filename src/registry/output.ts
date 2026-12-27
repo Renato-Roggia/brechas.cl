@@ -6,7 +6,11 @@ import {
 	projectPublicRegistry,
 } from "../domain/publication.ts";
 import type { Registry } from "../domain/validation.ts";
-import { categoryLabels, labelOrganizations } from "./presentation.ts";
+import {
+	categoryLabels,
+	labelOrganizations,
+	responseLabels,
+} from "./presentation.ts";
 
 const internalField =
 	/\b(?:editorialReview|privacyReview|publicationDecision|publicCopy|documentVersion|reviewedOn|factsChecked|publicSourcesChecked|combinationRisk|authorizedBy|authorizedOn|withdrawnBy|withdrawnOn|otherScenario|unresolvedConflict|riskExplanation)\b/;
@@ -304,9 +308,22 @@ function inspect(registry: Registry, dist: string) {
 	const levels = new Set<string>(
 		projected.incidents.map(({ risk }) => risk.level),
 	);
+	const publicResponses = new Map<string, string>();
+	for (const { responses } of projected.incidents) {
+		for (const { kind } of responses)
+			publicResponses.set(kind, responseLabels[kind]);
+	}
 	function check(text: string, pageDirectory?: string) {
 		if (internalField.test(text) || internalKey.test(text)) {
 			throw new Error("Unsafe static output");
+		}
+		// Only the exact public pair explains both a label and a matching omitted ID.
+		if (pageDirectory && publicResponses.size) {
+			text = text.replace(
+				/<data value="([a-z]+)"(?: data-astro-cid-[\w]+)?>([^<]+)<\/data>/g,
+				(match, kind, label) =>
+					publicResponses.get(kind) === label ? "<data>\uFFFC</data>" : match,
+			);
 		}
 		let links = text;
 		for (const citation of citations) links = links.replaceAll(citation, '""');
