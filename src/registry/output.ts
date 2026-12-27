@@ -9,6 +9,7 @@ import type { Registry } from "../domain/validation.ts";
 import {
 	categoryLabels,
 	labelOrganizations,
+	proceedingLabels,
 	responseLabels,
 } from "./presentation.ts";
 
@@ -308,21 +309,26 @@ function inspect(registry: Registry, dist: string) {
 	const levels = new Set<string>(
 		projected.incidents.map(({ risk }) => risk.level),
 	);
-	const publicResponses = new Map<string, string>();
-	for (const { responses } of projected.incidents) {
+	const publicLabels = new Map<string, string>();
+	for (const { responses, proceedings } of projected.incidents) {
 		for (const { kind } of responses)
-			publicResponses.set(kind, responseLabels[kind]);
+			publicLabels.set(kind, responseLabels[kind]);
+		for (const action of proceedings ?? []) {
+			const { kind, status } = proceedingLabels(action);
+			publicLabels.set(kind.value, kind.label);
+			publicLabels.set(status.value, status.label);
+		}
 	}
 	function check(text: string, pageDirectory?: string) {
 		if (internalField.test(text) || internalKey.test(text)) {
 			throw new Error("Unsafe static output");
 		}
 		// Only the exact public pair explains both a label and a matching omitted ID.
-		if (pageDirectory && publicResponses.size) {
+		if (pageDirectory && publicLabels.size) {
 			text = text.replace(
-				/<data value="([a-z]+)"(?: data-astro-cid-[\w]+)?>([^<]+)<\/data>/g,
-				(match, kind, label) =>
-					publicResponses.get(kind) === label ? "<data>\uFFFC</data>" : match,
+				/<data value="([a-z_]+(?::[a-z_]+)?)"(?: data-astro-cid-[\w]+)?>([^<]+)<\/data>/g,
+				(match, value, label) =>
+					publicLabels.get(value) === label ? "<data>\uFFFC</data>" : match,
 			);
 		}
 		let links = text;
