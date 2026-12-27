@@ -13,40 +13,6 @@ const recent = incidents.slice(0, 3);
 const headline = "Registro público de brechas de seguridad";
 const title = `${headline} en Chile`;
 const repo = "https://github.com/brechas-cl/brechas.cl";
-const values = [
-  [
-    "Transparencia",
-    "Publicamos las fuentes, el método de evaluación y los conflictos de interés.",
-  ],
-  [
-    "Independencia",
-    "Ningún pago condiciona la inclusión, modificación o retiro de una ficha.",
-  ],
-  [
-    "Rigor",
-    "Atribuimos cada cifra y distinguimos personas, registros y estimaciones.",
-  ],
-  [
-    "Privacidad",
-    "Informamos categorías de datos. Excluimos identidades de víctimas, muestras, credenciales y enlaces a filtraciones. Nunca comercializamos datos personales.",
-  ],
-  [
-    "Imparcialidad",
-    "Evaluamos entidades públicas y privadas con las mismas reglas. Un incidente por sí solo no demuestra negligencia.",
-  ],
-  [
-    "Responsabilidad",
-    "Damos espacio a las aclaraciones y documentamos las correcciones con fecha y motivo.",
-  ],
-  [
-    "Accesibilidad",
-    "Explicamos consecuencias y medidas en lenguaje claro. Apuntamos a WCAG 2.2 AA.",
-  ],
-  [
-    "Colaboración",
-    "Aceptamos mejoras al código y la metodología. La publicación de casos requiere revisión humana.",
-  ],
-];
 ---
 
 <SiteLayout
@@ -141,20 +107,9 @@ const values = [
         </p>
       </section>
     </div>
-    <h2>
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="m2 9 14-7 14 7-14 7ZM2 16l14 7 14-7M2 23l14 7 14-7" />
-      </svg>
-      Valores
-    </h2>
-    <dl>
-      {values.map(([name, detail]) => (
-        <div>
-          <dt>{name}</dt>
-          <dd>{detail}</dd>
-        </div>
-      ))}
-    </dl>
+    <Link href="/proyecto/" variant="forward">
+      Conoce nuestros valores y responsabilidades
+    </Link>
   </section>
   <a slot="footer" href={repo + "/blob/main/docs/fundamentos.md"}>
     Carta fundacional
@@ -168,8 +123,7 @@ const values = [
 </SiteLayout>
 <style>
   .intro,
-  .purpose,
-  dl {
+  .purpose {
     display: grid;
     gap: var(--space-6);
   }
@@ -256,8 +210,7 @@ const values = [
     border-block: 1px solid var(--border);
   }
 
-  .purpose p,
-  dd {
+  .purpose p {
     color: var(--muted-foreground);
   }
 
@@ -286,37 +239,5 @@ const values = [
       border-inline-start: 1px solid var(--border);
       padding-inline-start: var(--space-section);
     }
-  }
-
-  dl {
-    margin: var(--space-6) 0 0;
-  }
-
-  @container (width >= 30rem) {
-    dl {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  @container (width >= 56rem) {
-    dl {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  dt {
-    font-size: var(--text-title);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-  }
-
-  dd {
-    margin: var(--space-2) 0 0;
-    font-size: 1.05rem;
-  }
-
-  dl div {
-    border-block-start: 1px solid var(--border);
-    padding-block-start: var(--space-4);
   }
 </style>

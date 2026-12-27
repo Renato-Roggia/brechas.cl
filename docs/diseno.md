@@ -43,6 +43,10 @@ Importa [SiteLayout](../src/layouts/SiteLayout.astro) y los componentes que nece
 - `EditorialTable` requiere `caption`. Pasa `thead` y `tbody` con encabezados `th` y `scope="col"` o `"row"`. Si no cabe, la tabla se desplaza dentro de su propia región, accesible con teclado.
 - `EmptyState` recibe `title` y contenido para explicar qué hacer a continuación. Distingue una búsqueda sin coincidencias de un registro sin casos publicados.
 
+## Comprobación del zoom en 0.3
+
+En Chrome 159 para Linux se probaron las 14 páginas de `pnpm dev:demo` y `/dev/diseno/` con una ventana de 1280 px de ancho. Al aplicar el zoom nativo del navegador al 200 % y al 400 %, el ancho disponible pasó a 640 y 320 píxeles CSS, respectivamente. En las 30 comprobaciones automáticas no se detectó desplazamiento horizontal de la página. Las tablas pueden desplazarse dentro de su propia región.
+
 ## Revisión con el equipo
 
 La propuesta queda pendiente de revisión visual humana con la muestra sintética. Usa [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) como referencia:
@@ -52,3 +56,4 @@ La propuesta queda pendiente de revisión visual humana con la muestra sintétic
 3. Mide el contraste sobre cada fondo: al menos 4,5:1 para texto normal y 3:1 para texto grande, límites necesarios de controles e indicadores de foco. Comprueba también los estados al pasar el puntero.
 4. Lee las fichas sin depender del color. ¿Se entiende por qué un caso verificado puede tener riesgo indeterminado? ¿Queda claro que una cantidad desconocida no equivale a cero? Registra las observaciones del equipo antes de cerrar la propuesta.
 5. Con la caché desactivada y una conexión lenta, recarga la portada y `/brechas/` en la [vista previa](vista-previa.md). Revisa que los títulos mantengan sus líneas y que la imagen y el contador no se desplacen al activarse los controles. En `/brechas/#q=NUBULA` deben aparecer solo las dos coincidencias. Sin JavaScript deben verse las cinco fichas.
+6. En la [vista previa](vista-previa.md), sigue las citas de dos fechas en disputa. Comprueba que se identifique a qué organización corresponde cada respuesta y que el estado de un oficio se distinga de la verificación de la brecha. Revisa la lectura del historial y de `/proyecto/` a los mismos anchos y niveles de zoom nativo.
