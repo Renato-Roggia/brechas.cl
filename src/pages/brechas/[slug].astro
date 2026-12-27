@@ -2,6 +2,7 @@
 import Evidence from "../../components/incident/Evidence.astro";
 import RiskAssessment from "../../components/incident/RiskAssessment.astro";
 import Sources from "../../components/incident/Sources.astro";
+import Timeline from "../../components/incident/Timeline.astro";
 import VerificationStatus from "../../components/ui/VerificationStatus.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import {
@@ -98,6 +99,7 @@ const { incident, organizations, sources } = Astro.props;
         )}
       </div>
     </div>
+    <Timeline {incident} {sources} />
     <Sources {sources} />
   </article>
 </SiteLayout>

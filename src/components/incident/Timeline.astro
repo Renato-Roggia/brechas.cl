@@ -1,0 +1,139 @@
+---
+import type { PublicIncident, PublicSource } from "../../registry/public";
+import SourceLinks from "./SourceLinks.astro";
+import TimelineDate from "./TimelineDate.astro";
+
+interface Props {
+  incident: PublicIncident;
+  sources: PublicSource[];
+}
+
+const { incident, sources } = Astro.props;
+const events = {
+  occurrence: "Ocurrencia de la brecha",
+  detection: "Detección de la brecha",
+  authority_notification: "Notificación a la autoridad",
+  affected_people_communication: "Comunicación a las personas afectadas",
+  public_disclosure: "Divulgación pública",
+};
+
+// Only position an event when the sources give a common date.
+const entries = incident.timeline.map(({ kind, claims, disputed }) => {
+  const date = claims.map((claim) => claim.date).sort()[0];
+  return {
+    title: events[kind],
+    claims,
+    disputed,
+    date:
+      !disputed && claims.every((claim) => claim.date.startsWith(date))
+        ? date
+        : "unknown",
+  };
+});
+const groups = [
+  {
+    title: "Hechos documentados",
+    items: entries
+      .filter((item) => item.date !== "unknown")
+      .sort((a, b) => a.date.localeCompare(b.date)),
+  },
+  {
+    title: "Hechos sin fecha única o conocida",
+    items: entries.filter((item) => item.date === "unknown"),
+  },
+];
+---
+
+{entries.length > 0 && (
+  <section aria-labelledby="cronologia">
+    <h2 id="cronologia">Cronología</h2>
+    <p>
+      El orden de la lista no indica qué ocurrió primero en un mismo día o
+      cuando las fechas se superponen o son aproximadas.
+    </p>
+    {groups.map(
+      ({ title, items }) =>
+        items.length > 0 && (
+          <>
+            <h3>{title}</h3>
+            <ul role="list">
+              {items.map((item) => (
+                <li>
+                  <div>
+                    <strong>{item.title}</strong>
+                    {item.disputed && (
+                      <p>
+                        Fecha en disputa: las fuentes indican fechas distintas.
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    {item.claims.map(({ date, approximate, sourceId }) => (
+                      <div class="claim">
+                        <TimelineDate {date} {approximate} />
+                        <SourceLinks {sources} sourceIds={[sourceId]} />
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ),
+    )}
+    <div class="publication">
+      <strong>Publicación de esta versión de la ficha</strong>
+      <TimelineDate date={incident.publishedOn} />
+    </div>
+  </section>
+)}
+
+<style>
+  section {
+    border-block-start: 1px solid;
+    padding-block: var(--space-5);
+    overflow-wrap: anywhere;
+  }
+  section > p,
+  .publication {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+  h3 {
+    margin-block: var(--space-4) var(--space-2);
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  li,
+  .publication {
+    display: grid;
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--border);
+  }
+  li p {
+    margin-block-start: var(--space-1);
+  }
+  .claim {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+  .claim + .claim {
+    margin-block-start: var(--space-2);
+  }
+  .publication {
+    margin-block-start: var(--space-3);
+    padding-block-end: 0;
+  }
+  @media (min-width: 48rem) {
+    li,
+    .publication {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
