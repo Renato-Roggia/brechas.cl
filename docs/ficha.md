@@ -15,6 +15,8 @@ La cronología muestra solo actos documentados. Cada fecha lleva su referencia. 
 
 En las respuestas, identifica a la organización y distingue lo que anunció, lo que ejecutó y los resultados acreditados. Las actuaciones oficiales llevan su propio estado y respaldo. Desde un recurso puedes volver a la resolución impugnada en la misma ficha.
 
+El historial editorial muestra primero los cambios más recientes. Cada entrada explica el motivo y el alcance de una corrección o actualización. Si faltan antecedentes, la ficha omite la sección correspondiente.
+
 ## Revisión local
 
 En la [vista previa aislada](vista-previa.md), abre `/brechas/demo-acceso/` para contrastar las cifras de Chile y del mundo. Usa el teclado para seguir una referencia hasta su fuente. En `/brechas/demo-respaldo/`, revisa el nombre largo de la organización, la falta de cifras y los motivos del riesgo indeterminado. Comprueba ambas fichas en pantallas angostas y anchas. `/brechas/demo-pendiente/` debe devolver 404.

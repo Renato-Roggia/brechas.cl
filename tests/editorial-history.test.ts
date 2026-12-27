@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { registrySchema } from "../src/domain/validation";
@@ -20,6 +20,92 @@ function authorize(item: unknown, sources = registry.sources) {
 	const authorized = syntheticAuthorization(data.incidents[0], data);
 	return { ...data, incidents: [authorized] };
 }
+
+test("a reauthorized correction removes suppressed copy from the entire warm build", () => {
+	const { dist, build } = createAstroSite();
+	const marker = "marcador-sintetico-retirado";
+	const originalSummary = `Resumen inicial: ${marker}.`;
+	const originalReason = `Motivo inicial: ${marker}.`;
+	const safeSummary = "El incidente afectó a titulares de cuentas en Chile.";
+	const safeReason = "Se retiró un detalle que no era necesario publicar.";
+	const safeScope = "Resumen de la ficha e historial editorial.";
+	const detail = () =>
+		readFileSync(join(dist, "brechas", incident.id, "index.html"), "utf8");
+	const listing = () =>
+		readFileSync(join(dist, "brechas", "index.html"), "utf8");
+	const searchRow = () =>
+		listing()
+			.match(/<li\b[^>]*data-sectors=[^>]*>[\s\S]*?<\/li>/g)
+			?.find((row) => row.includes(`href="/brechas/${incident.id}/"`));
+	const history = (html: string) =>
+		html.match(
+			/<section\b[^>]*aria-labelledby="historial-editorial"[^>]*>[\s\S]*?<\/section>/,
+		)?.[0] ?? "";
+	const lead = (html: string) =>
+		html.match(/<p class="lead"[^>]*>([^<]*)<\/p>/)?.[1]?.trim();
+
+	const initial = authorize({
+		...incident,
+		publicCopy,
+		summary: originalSummary,
+		changes: [
+			{
+				date: "2026-01-21",
+				kind: "update",
+				reason: originalReason,
+				scope: "Resumen de la ficha.",
+			},
+		],
+	});
+	build(initial);
+	let html = detail();
+	expect(lead(html)).toBe(originalSummary);
+	expect(html).toContain(
+		`<meta name="description" content="${originalSummary}"`,
+	);
+	expect(history(html)).toContain("Actualización");
+	expect(history(html)).toContain(originalReason);
+	expect(html).not.toContain('id="actuaciones-oficiales"');
+	// Local search indexes the title and paragraph text directly from these rows.
+	expect(searchRow()).toContain(originalSummary);
+
+	const corrected = authorize({
+		...incident,
+		publicCopy,
+		summary: safeSummary,
+		changes: [
+			{
+				date: "2026-01-22",
+				kind: "correction",
+				reason: safeReason,
+				scope: safeScope,
+			},
+		],
+	});
+	expect(corrected.incidents[0].publicationDecision.revision).not.toBe(
+		initial.incidents[0].publicationDecision.revision,
+	);
+	build(corrected);
+	html = detail();
+	expect(lead(html)).toBe(safeSummary);
+	expect(html).toContain(`<meta name="description" content="${safeSummary}"`);
+	expect(history(html)).toContain("Corrección");
+	expect(history(html)).toContain('datetime="2026-01-22"');
+	expect(history(html)).toContain(safeReason);
+	expect(history(html)).toContain(safeScope);
+	expect(searchRow()).toContain(safeSummary);
+
+	for (const entry of readdirSync(dist, {
+		recursive: true,
+		withFileTypes: true,
+	})) {
+		const path = join(entry.parentPath, entry.name);
+		expect(path).not.toContain(marker);
+		if (entry.isFile()) {
+			expect(readFileSync(path).includes(marker), path).toBe(false);
+		}
+	}
+}, 60_000);
 
 test("official proceedings distinguish a closure without sanction from an appealed resolution", () => {
 	const { dist, build } = createAstroSite();
