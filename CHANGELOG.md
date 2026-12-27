@@ -1,5 +1,26 @@
 # Historial de cambios
 
+## [0.3.0](https://github.com/brechas-cl/brechas.cl/compare/v0.2.1...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* **domain:** bind transparency records to the reviewed incident version ([64b090e](https://github.com/brechas-cl/brechas.cl/commit/64b090ef584630759cde9aa798dd574bfb871e782b74795a791ed2baff04710d))
+* **incidents:** attribute documented responses to each organization ([df67ba3](https://github.com/brechas-cl/brechas.cl/commit/df67ba3761bc0cd5da7aa0c145286ef98fac1cef33d39dc10118f76e7d1d153f))
+* **incidents:** distinguish official proceedings and their documented status ([6a79109](https://github.com/brechas-cl/brechas.cl/commit/6a79109ca0e486ce8fb88edc6647895d2bbddeed8ad314ec859073720d53bb1a))
+* **incidents:** explain editorial changes and verify removal after rebuilds ([966ee38](https://github.com/brechas-cl/brechas.cl/commit/966ee381316265ffa5d1838bdb5339e17ce5551a800ade0309ba81efce05b6c7))
+* **incidents:** show sourced events and disputed dates in a timeline ([0e6b970](https://github.com/brechas-cl/brechas.cl/commit/0e6b970e31b3b85172172c83e98f19022e7ef7deb0ba9f7ef335018c3e09e72e))
+* **project:** publish the charter and explain the correction process ([1ce369f](https://github.com/brechas-cl/brechas.cl/commit/1ce369fb5ab39f98894098aabaf186409ff8d92f8ef42e4bbfd7b0aabab28900))
+
+
+### Bug Fixes
+
+* **incidents:** keep dated events in order alongside undated claims ([4809d6b](https://github.com/brechas-cl/brechas.cl/commit/4809d6bf03addee1841be142d8aa494a0f2e8c690e864f711089f044313853d1))
+* **incidents:** order compatible dates by their shared interval ([f200cb4](https://github.com/brechas-cl/brechas.cl/commit/f200cb4a80084434e7235c79196896691ba34dcd56fe5e41ab302935c6938306))
+* **registry:** detect omitted authority names in public prose ([b1e434d](https://github.com/brechas-cl/brechas.cl/commit/b1e434d843b9f177d398e0b6fd48b02e5b70e8c201de7d064869c628e22fe505))
+* **registry:** distinguish response labels from omitted organization names ([2d19a00](https://github.com/brechas-cl/brechas.cl/commit/2d19a0075ae6ebfbda922cb7605b5ade5227fa26daa80e3a0475c164df6bd6ae))
+* **registry:** recognize published proceeding labels in static output ([d001ef0](https://github.com/brechas-cl/brechas.cl/commit/d001ef0e20eafbe0a55a521e1922926b9fd31948ff22d7b1c297e9682dd7e108))
+
 ## [0.2.1](https://github.com/brechas-cl/brechas.cl/compare/v0.2.0...v0.2.1) (2026-12-27)
 
 
