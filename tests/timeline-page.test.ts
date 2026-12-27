@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { registrySchema } from "../src/domain/validation";
 import {
 	incident,
+	organization,
 	publicCopy,
 	registry,
 	syntheticAuthorization,
@@ -73,5 +74,75 @@ test("the timeline preserves each source's precision and separates disputed date
 	);
 	expect(html).toMatch(
 		/Detección.*?Fecha en disputa.*?2 de enero de 2026.*?href="#fuente-notice".*?3 de enero de 2026.*?href="#fuente-findings"/s,
+	);
+});
+
+test("responses retain earlier statements, distinguish namesakes and cite updates", {
+	timeout: 60000,
+}, () => {
+	const site = createAstroSite();
+	const other = { ...organization, id: "second", country: "Chile" };
+	const first = {
+		organizationId: organization.id,
+		sourceId: "notice",
+		date: "2026-01-04",
+	};
+	const data = registrySchema.parse({
+		...registry,
+		organizations: [organization, other],
+		incidents: [
+			{
+				...incident,
+				publicCopy,
+				organizationIds: [organization.id, other.id],
+				responses: [
+					{
+						...first,
+						kind: "update",
+						date: "2026-01-11",
+						sourceId: "findings",
+						detail: "Amplió el alcance.",
+					},
+					{
+						...first,
+						kind: "denial",
+						organizationId: other.id,
+						detail: "Negó el acceso.",
+					},
+					{ ...first, kind: "announcement", detail: "Anunció una revisión." },
+					{
+						...first,
+						kind: "implementation",
+						date: "2026-01-05",
+						detail: "Realizó la revisión.",
+					},
+					{
+						...first,
+						kind: "outcome",
+						date: "2026-01-06",
+						detail: "Informó los hallazgos.",
+					},
+				],
+			},
+		],
+	});
+	site.build({
+		...data,
+		incidents: [syntheticAuthorization(data.incidents[0], data)],
+	});
+	const html =
+		readFileSync(
+			join(site.dist, "brechas", incident.id, "index.html"),
+			"utf8",
+		).split("Respuestas de las organizaciones")[1] ?? "";
+	const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+	expect(text).toContain(
+		"Synthetic organization (Chile) Desmentido Negó el acceso. 4 de enero de 2026",
+	);
+	expect(text).toMatch(
+		/Synthetic organization \(Argentina\) Anuncio Anunció una revisión.*Medida ejecutada Realizó la revisión.*Resultado acreditado Informó los hallazgos.*Actualización Amplió el alcance/,
+	);
+	expect(html).toMatch(
+		/Amplió el alcance.*?11 de enero de 2026.*?href="#fuente-findings"/s,
 	);
 });

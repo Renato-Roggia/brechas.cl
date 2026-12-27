@@ -1,14 +1,16 @@
 ---
+import type { OrganizationPresentation } from "../../registry/presentation";
 import type { PublicIncident, PublicSource } from "../../registry/public";
 import SourceLinks from "./SourceLinks.astro";
 import TimelineDate from "./TimelineDate.astro";
 
 interface Props {
   incident: PublicIncident;
+  organizations: OrganizationPresentation[];
   sources: PublicSource[];
 }
 
-const { incident, sources } = Astro.props;
+const { incident, organizations, sources } = Astro.props;
 const events = {
   occurrence: "Ocurrencia de la brecha",
   detection: "Detección de la brecha",
@@ -16,6 +18,25 @@ const events = {
   affected_people_communication: "Comunicación a las personas afectadas",
   public_disclosure: "Divulgación pública",
 };
+
+const responseLabels = {
+  statement: "Declaración",
+  announcement: "Anuncio",
+  implementation: "Medida ejecutada",
+  outcome: "Resultado acreditado",
+  update: "Actualización",
+  denial: "Desmentido",
+};
+const names = new Map(
+  organizations.map((org) => [org.id, org.displayName ?? org.name]),
+);
+const responses = incident.responses.map((response) => ({
+  title: responseLabels[response.kind],
+  organization: names.get(response.organizationId),
+  detail: response.detail,
+  claims: [response],
+  date: response.date,
+}));
 
 // Only position an event when the sources give a common date.
 const entries = incident.timeline.map(({ kind, claims, disputed }) => {
@@ -41,15 +62,20 @@ const groups = [
     title: "Hechos sin fecha única o conocida",
     items: entries.filter((item) => item.date === "unknown"),
   },
+  {
+    title: "Respuestas de las organizaciones",
+    items: responses.sort((a, b) => a.date.localeCompare(b.date)),
+  },
 ];
 ---
 
-{entries.length > 0 && (
+{(entries.length > 0 || responses.length > 0) && (
   <section aria-labelledby="cronologia">
     <h2 id="cronologia">Cronología</h2>
     <p>
       El orden de la lista no indica qué ocurrió primero en un mismo día o
-      cuando las fechas se superponen o son aproximadas.
+      cuando las fechas se superponen o son aproximadas. La falta de un
+      comunicado público no significa que la organización no haya actuado.
     </p>
     {groups.map(
       ({ title, items }) =>
@@ -60,8 +86,12 @@ const groups = [
               {items.map((item) => (
                 <li>
                   <div>
+                    {"organization" in item && (
+                      <div class="organization">{item.organization}</div>
+                    )}
                     <strong>{item.title}</strong>
-                    {item.disputed && (
+                    {"detail" in item && <p>{item.detail}</p>}
+                    {"disputed" in item && item.disputed && (
                       <p>
                         Fecha en disputa: las fuentes indican fechas distintas.
                       </p>
@@ -95,7 +125,8 @@ const groups = [
     overflow-wrap: anywhere;
   }
   section > p,
-  .publication {
+  .publication,
+  .organization {
     color: var(--muted-foreground);
     font-size: var(--text-small);
   }
