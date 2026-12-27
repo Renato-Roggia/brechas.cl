@@ -1,0 +1,18 @@
+# Recuperación de una publicación
+
+`createReconciliation()` en `src/domain/reconciliation.ts` ensaya el procedimiento en memoria. Parte sin fichas confirmadas. No despliega ni consulta el sitio. Las referencias, huellas, ciclos y resultados son privados: no se incluyen en el sitio, los registros de actividad ni las descargas.
+
+1. Toma `reference()` antes de preparar el cambio. Entrega a `prepare(base, candidate)` la proyección completa y validada (`registry`), el mapa privado `cycles` y la huella del artefacto (`artifact`). El equipo editorial debe aportar un ciclo único por autorización y ficha. El módulo no puede acreditar que una cadena desconocida sea una autorización vigente.
+2. Revisa altas (`added`), cambios (`changed`, incluso renovaciones o cambios en dependencias compartidas), reposiciones (`restored`) y retiros explícitos (`withdrawals`). Si hay ausencias sin explicar (`missing`), detén el proceso y pide revisión humana. Recupera la fuente vigente o tramita el retiro. `blocked` indica fichas suprimidas o ciclos incompatibles. En ambos casos `attempt` es nulo.
+3. Ante exposición urgente, llama de inmediato a `suppress(id)` sin esperar comprobantes. La ficha sale de `activeIds()` y se invalidan la referencia y el intento pendiente. Limita también el acceso en el servicio real. Prepara con la nueva referencia una versión sin la ficha ni dependencias huérfanas. El bloqueo persiste hasta confirmar su ausencia. Para reponerla después, exige una autorización nueva aunque el contenido sea idéntico.
+4. Comprueba el artefacto servido, las rutas actuales y anteriores, cachés y derivados según [el procedimiento de retiro](registro.md), incluidas descargas, estadísticas y canales. Llama a `confirm` con el `attempt`, el candidato efectivamente comprobado (`observed`) y los tres resultados explícitos (`artifactVerified`, `routesVerified`, `derivativesVerified`). También se puede confirmar una proyección vacía con mapa vacío. Estas comprobaciones son declaraciones del operador, no mediciones del módulo.
+
+Solo `true` reemplaza la publicación confirmada. Cada intento sirve una vez y una preparación posterior con la referencia vigente lo reemplaza. Si falla la comprobación, investiga, reconstruye desde los antecedentes vigentes y vuelve a preparar y comprobar. No vuelvas a servir una copia antigua. Una reserva permite reintentar el mismo ciclo con la misma ficha y dependencias; no autoriza cambiar su contenido.
+
+El historial incluye todos los ciclos de cada propuesta con estructura válida recibida por `prepare` o `confirm`, incluso si falta una ficha, hay fichas bloqueadas o suprimidas, o falla la comprobación. Una ficha bloqueada no obtiene reserva. Al subsanar una ausencia, puedes reintentar los ciclos válidos reservados con idéntico contenido.
+
+Con una referencia desfasada, `prepare` lanza `Stale reference`. Con un intento obsoleto o sin intento pendiente, `confirm` devuelve `false`. Estos mensajes registran los ciclos sin conceder reservas, cancelar el intento vigente ni modificar la publicación confirmada.
+
+El adaptador solo conoce los ciclos que ha observado en propuestas con estructura válida durante la vida de esa instancia. Tras un retiro, verifica con el equipo editorial que la autorización sea nueva. Descarta todos los ciclos anteriores de la ficha, incluso los de propuestas rechazadas o que nunca llegaron al adaptador.
+
+Al perder la memoria se pierde también la protección contra repeticiones. Antes de retomar, detén la publicación y contrasta con la custodia privada la última versión comprobada, los ciclos históricos y los bloqueos pendientes. Una instancia vacía no recupera ese historial. El ensayo no sustituye una referencia persistente bajo custodia independiente.
