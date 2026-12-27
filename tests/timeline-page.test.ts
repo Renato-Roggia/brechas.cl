@@ -29,6 +29,7 @@ test("the timeline preserves each source's precision and separates disputed date
 						claims: [
 							{ date: "2025", sourceId: "notice" },
 							{ date: "2025-12", approximate: true, sourceId: "findings" },
+							{ date: "unknown", sourceId: "report" },
 						],
 					},
 					{
@@ -64,12 +65,13 @@ test("the timeline preserves each source's precision and separates disputed date
 		"";
 	const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 	expect(text).toMatch(
-		/Notificación a la autoridad 10 de noviembre de 2025 Fuente \d.*Ocurrencia de la brecha 2025 Fuente \d diciembre de 2025 \(aprox\.\) Fuente \d.*Divulgación pública/,
+		/Notificación a la autoridad 10 de noviembre de 2025 Fuente \d.*Ocurrencia de la brecha 2025 Fuente \d diciembre de 2025 \(aprox\.\) Fuente \d Fecha desconocida Fuente \d.*Divulgación pública/,
 	);
+	expect(html).toContain('href="#fuente-report"');
 	expect(html).toContain('datetime="2025-12"');
 	expect(text).toContain("Divulgación pública 10 de enero de 2026");
-	expect(text).toContain(
-		"Comunicación a las personas afectadas Fecha desconocida",
+	expect(text).toMatch(
+		/Divulgación pública.*Hechos sin fecha única o conocida.*Detección de la brecha.*Comunicación a las personas afectadas Fecha desconocida/,
 	);
 	expect(text).toContain(
 		"Publicación de esta versión de la ficha 22 de enero de 2026",
