@@ -98,6 +98,10 @@ test("the public record contains only reviewed fields, attributed facts and link
 				recommendedActions: ["Review recent account activity."],
 				organizationIds: [organization.id],
 				sourceIds: ["notice", "findings", "request"],
+				timeline: [],
+				responses: [],
+				proceedings: [],
+				changes: [],
 				verification: "verified",
 				facts: [
 					{ fact: "personal_data_breach", sourceId: "notice" },

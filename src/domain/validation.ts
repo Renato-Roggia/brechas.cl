@@ -103,7 +103,7 @@ export const registrySchema = z
 				);
 			}
 		}
-		const kinds = new Map(sources.map(({ id, kind }) => [id, kind]));
+		const documents = new Map(sources.map((source) => [source.id, source]));
 		for (const [index, incident] of incidents.entries()) {
 			const path = ["incidents", index];
 			for (const [i, id] of incident.organizationIds.entries()) {
@@ -111,11 +111,11 @@ export const registrySchema = z
 					report([...path, "organizationIds", i], "Unknown organization");
 			}
 			for (const [i, { sourceId }] of incident.evidence.entries()) {
-				if (!kinds.has(sourceId))
+				if (!documents.has(sourceId))
 					report([...path, "evidence", i, "sourceId"], "Unknown source");
 			}
 			function requireOriginal(sourceId: string, field: (string | number)[]) {
-				if (kinds.get(sourceId) !== "original") {
+				if (documents.get(sourceId)?.kind !== "original") {
 					report(
 						[...path, ...field, "sourceId"],
 						"An original source is required",
@@ -133,6 +133,81 @@ export const registrySchema = z
 				requireOriginal(observation.sourceId, ["risk", "exposure", i]);
 			}
 			if (harm) requireOriginal(harm.sourceId, ["risk", "harm"]);
+
+			function checkAct(
+				{ sourceId, date }: { sourceId: string; date: string },
+				field: (string | number)[],
+				kind?: Source["kind"],
+			) {
+				const source = documents.get(sourceId);
+				if (
+					!source ||
+					(kind ? source.kind !== kind : source.kind === "information_request")
+				) {
+					report(
+						[...path, ...field, "sourceId"],
+						"Missing or incompatible source for this act",
+					);
+				}
+				// A prefix (year or month) never sorts after a day in that period.
+				if (source && date !== "unknown" && date > source.publishedOn) {
+					report(
+						[...path, ...field, "date"],
+						"Documented act cannot postdate its source",
+					);
+				}
+			}
+			for (const [i, event] of (incident.timeline ?? []).entries()) {
+				for (const [j, claim] of event.claims.entries()) {
+					checkAct(claim, ["timeline", i, "claims", j]);
+				}
+			}
+			for (const [i, response] of (incident.responses ?? []).entries()) {
+				if (!incident.organizationIds.includes(response.organizationId))
+					report(
+						[...path, "responses", i, "organizationId"],
+						"Organization not linked to incident",
+					);
+				checkAct(
+					response,
+					["responses", i],
+					response.kind === "outcome" ? "original" : undefined,
+				);
+			}
+			const actions = incident.proceedings ?? [];
+			const actionIds = new Set<string>();
+			for (const [i, action] of actions.entries()) {
+				if (actionIds.has(action.id))
+					report([...path, "proceedings", i, "id"], "Duplicate proceeding ID");
+				actionIds.add(action.id);
+				if (
+					action.relatedId &&
+					!actions.some(
+						({ id, kind }) => id === action.relatedId && kind === "resolution",
+					)
+				)
+					report(
+						[...path, "proceedings", i, "relatedId"],
+						"Unknown resolution",
+					);
+				checkAct(
+					action,
+					["proceedings", i],
+					action.kind === "information_request"
+						? "information_request"
+						: "original",
+				);
+			}
+			for (const [i, change] of (incident.changes ?? []).entries()) {
+				if (
+					incident.publicCopy &&
+					change.date > incident.publicCopy.publishedOn
+				)
+					report(
+						[...path, "changes", i, "date"],
+						"Change cannot postdate this edition",
+					);
+			}
 		}
 	});
 

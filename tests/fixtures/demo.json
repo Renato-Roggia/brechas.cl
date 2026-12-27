@@ -159,7 +159,7 @@
 				"reviewer": "demo-interno-editor",
 				"reviewedOn": "2026-02-02",
 				"rationale": "Revisión ficticia del informe sobre permisos.",
-				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+				"revision": "3b7066e28eb4eedf8f60f36ec30a7843037994c361a89075e4451f82d8382965"
 			},
 			"privacyReview": {
 				"decision": "approved",
@@ -168,14 +168,14 @@
 				"reviewer": "demo-interno-privacidad",
 				"reviewedOn": "2026-02-03",
 				"rationale": "Revisión ficticia de datos combinados y enlaces.",
-				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+				"revision": "3b7066e28eb4eedf8f60f36ec30a7843037994c361a89075e4451f82d8382965"
 			},
 			"publicationDecision": {
 				"decision": "authorized",
 				"authorizedBy": "demo-interno-publicacion",
 				"authorizedOn": "2026-02-04",
 				"rationale": "Autorización ficticia para la demostración local.",
-				"revision": "7d1a40b701d94c9a291e4b676c3f6ee2124c9b4e01d5237bf19eb5a5a07e4e13"
+				"revision": "3b7066e28eb4eedf8f60f36ec30a7843037994c361a89075e4451f82d8382965"
 			}
 		},
 		{
@@ -233,6 +233,75 @@
 					}
 				]
 			},
+			"timeline": [
+				{
+					"kind": "occurrence",
+					"claims": [
+						{
+							"date": "2026-01",
+							"approximate": true,
+							"sourceId": "demo-informe"
+						}
+					]
+				},
+				{
+					"kind": "detection",
+					"claims": [
+						{ "date": "2026-01-28", "sourceId": "demo-informe" },
+						{ "date": "2026-01-29", "sourceId": "demo-noticia" }
+					],
+					"disputed": true
+				},
+				{
+					"kind": "authority_notification",
+					"claims": [{ "date": "2026-01-30", "sourceId": "demo-informe" }]
+				},
+				{
+					"kind": "affected_people_communication",
+					"claims": [{ "date": "unknown", "sourceId": "demo-informe" }]
+				},
+				{
+					"kind": "public_disclosure",
+					"claims": [{ "date": "2026-02-01", "sourceId": "demo-informe" }]
+				}
+			],
+			"responses": [
+				{
+					"organizationId": "demo-nubula",
+					"kind": "announcement",
+					"detail": "Anunció que revisaría los accesos a las cuentas estudiantiles.",
+					"date": "2026-01-30",
+					"sourceId": "demo-informe"
+				},
+				{
+					"organizationId": "demo-orbita",
+					"kind": "implementation",
+					"detail": "Cerró las sesiones activas de las cuentas afectadas.",
+					"date": "2026-01-30",
+					"sourceId": "demo-informe"
+				},
+				{
+					"organizationId": "demo-nubula",
+					"kind": "update",
+					"detail": "Informó que la revisión también incluiría las cuentas inactivas.",
+					"date": "2026-02-04",
+					"sourceId": "demo-noticia"
+				}
+			],
+			"changes": [
+				{
+					"date": "2026-02-07",
+					"kind": "correction",
+					"reason": "El informe distingue entre personas y registros.",
+					"scope": "Corregimos la unidad de la estimación mundial."
+				},
+				{
+					"date": "2026-02-10",
+					"kind": "update",
+					"reason": "Núbula precisó el alcance de la revisión.",
+					"scope": "Agregamos su aclaración a la cronología."
+				}
+			],
 			"publicCopy": {
 				"title": "Caso ficticio: acceso a cuentas de Núbula en Órbita",
 				"publishedOn": "2026-02-10",
@@ -249,7 +318,7 @@
 				"reviewer": "demo-interno-editor",
 				"reviewedOn": "2026-02-08",
 				"rationale": "Revisión ficticia del informe sobre cuentas y la nota secundaria.",
-				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+				"revision": "b9b13fe9e93736394ce21a500f9d61fc9af33982784ce377a950ab6c2ab2fa30"
 			},
 			"privacyReview": {
 				"decision": "approved",
@@ -258,14 +327,14 @@
 				"reviewer": "demo-interno-privacidad",
 				"reviewedOn": "2026-02-09",
 				"rationale": "Revisión ficticia de datos combinados y enlaces.",
-				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+				"revision": "b9b13fe9e93736394ce21a500f9d61fc9af33982784ce377a950ab6c2ab2fa30"
 			},
 			"publicationDecision": {
 				"decision": "authorized",
 				"authorizedBy": "demo-interno-publicacion",
 				"authorizedOn": "2026-02-10",
 				"rationale": "Autorización ficticia para la demostración local.",
-				"revision": "ffb2e6892e9f15efe18c7080a02077fd738cd506e06030848759e092438bff0f"
+				"revision": "b9b13fe9e93736394ce21a500f9d61fc9af33982784ce377a950ab6c2ab2fa30"
 			}
 		},
 		{
@@ -324,7 +393,7 @@
 				"reviewer": "demo-interno-editor",
 				"reviewedOn": "2026-01-14",
 				"rationale": "Revisión ficticia del boletín sobre reservas.",
-				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+				"revision": "95a0c6fb16802845a75fd46adb51cbd33877ba47cb85a6db848d2e0f98358651"
 			},
 			"privacyReview": {
 				"decision": "approved",
@@ -333,14 +402,14 @@
 				"reviewer": "demo-interno-privacidad",
 				"reviewedOn": "2026-01-15",
 				"rationale": "Revisión ficticia de datos combinados y enlaces.",
-				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+				"revision": "95a0c6fb16802845a75fd46adb51cbd33877ba47cb85a6db848d2e0f98358651"
 			},
 			"publicationDecision": {
 				"decision": "authorized",
 				"authorizedBy": "demo-interno-publicacion",
 				"authorizedOn": "2026-01-16",
 				"rationale": "Autorización ficticia para la demostración local.",
-				"revision": "9af6b0f313988212a54362ccaf9b24fd6cf854373e46b27b2764f9821c1aca1e"
+				"revision": "95a0c6fb16802845a75fd46adb51cbd33877ba47cb85a6db848d2e0f98358651"
 			}
 		},
 		{
@@ -408,7 +477,7 @@
 				"reviewer": "demo-interno-editor",
 				"reviewedOn": "2026-02-04",
 				"rationale": "Revisión ficticia del comunicado sobre pagos.",
-				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+				"revision": "056da72330b3cbb8b141e15509262a89850cfb82f4cccc8a38feb5cfcf10bdf3"
 			},
 			"privacyReview": {
 				"decision": "approved",
@@ -417,14 +486,14 @@
 				"reviewer": "demo-interno-privacidad",
 				"reviewedOn": "2026-02-05",
 				"rationale": "Revisión ficticia de datos combinados y enlaces.",
-				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+				"revision": "056da72330b3cbb8b141e15509262a89850cfb82f4cccc8a38feb5cfcf10bdf3"
 			},
 			"publicationDecision": {
 				"decision": "authorized",
 				"authorizedBy": "demo-interno-publicacion",
 				"authorizedOn": "2026-02-06",
 				"rationale": "Autorización ficticia para la demostración local.",
-				"revision": "5907d9d6197236f985edf1c1f01c1c5a437958d07288bb9744a9b2b9d616b804"
+				"revision": "056da72330b3cbb8b141e15509262a89850cfb82f4cccc8a38feb5cfcf10bdf3"
 			}
 		},
 		{
@@ -450,6 +519,17 @@
 			],
 			"figures": [],
 			"risk": { "dataCategories": [], "exposure": [] },
+			"proceedings": [
+				{
+					"id": "demo-solicitud",
+					"authority": "Oficina Ficticia de Consultas",
+					"kind": "information_request",
+					"status": "issued",
+					"detail": "Pidió a la red de bibliotecas detalles sobre el contenido del respaldo.",
+					"date": "2026-02-04",
+					"sourceId": "demo-oficio"
+				}
+			],
 			"publicCopy": {
 				"title": "Caso ficticio: pérdida de un respaldo de la red de bibliotecas",
 				"publishedOn": "2026-02-08",
@@ -464,7 +544,7 @@
 				"reviewer": "demo-interno-editor",
 				"reviewedOn": "2026-02-06",
 				"rationale": "Revisión ficticia del aviso original, sin inferir hechos del oficio.",
-				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+				"revision": "38bd393262f717a383e7bde2c6cc2c830a2ddb3e175801b36bf21d30fdd9eed1"
 			},
 			"privacyReview": {
 				"decision": "approved",
@@ -473,14 +553,14 @@
 				"reviewer": "demo-interno-privacidad",
 				"reviewedOn": "2026-02-07",
 				"rationale": "Revisión ficticia de datos combinados y enlaces.",
-				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+				"revision": "38bd393262f717a383e7bde2c6cc2c830a2ddb3e175801b36bf21d30fdd9eed1"
 			},
 			"publicationDecision": {
 				"decision": "authorized",
 				"authorizedBy": "demo-interno-publicacion",
 				"authorizedOn": "2026-02-08",
 				"rationale": "Autorización ficticia para la demostración local.",
-				"revision": "39f089a508cd75941ef8d5b9f3a683129da862dd949412b47274d2cd732aa37d"
+				"revision": "38bd393262f717a383e7bde2c6cc2c830a2ddb3e175801b36bf21d30fdd9eed1"
 			}
 		},
 		{

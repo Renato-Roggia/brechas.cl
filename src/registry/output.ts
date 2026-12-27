@@ -24,6 +24,10 @@ const fields = new Set([
 	"url",
 	"publisher",
 	"summary",
+	"detail",
+	"authority",
+	"reason",
+	"scope",
 	"uncertainty",
 	"recommendedActions",
 	"riskExplanation",
@@ -198,6 +202,12 @@ function serialized(value: string) {
 	return JSON.stringify(value).slice(1, -1);
 }
 
+function authorityNames({ incidents }: Registry | PublicRegistry) {
+	return incidents.flatMap(({ proceedings }) =>
+		(proceedings ?? []).map(({ authority }) => authority),
+	);
+}
+
 function omittedMarkers(registry: Registry, projected: PublicRegistry) {
 	const omitted = new Map<string, Set<string>>();
 	const published = markers(projected);
@@ -235,6 +245,9 @@ function omittedMarkers(registry: Registry, projected: PublicRegistry) {
 		({ title }) => title,
 	);
 	const publicUrls = projected.sources.map(({ url }) => url);
+	const publicAuthorities = authorityNames(projected);
+	for (const authority of authorityNames(registry))
+		allowComplete(authority, publicAuthorities);
 	for (const { name } of registry.organizations)
 		allowComplete(name, publicNames);
 	for (const { url, title } of registry.sources) {
@@ -277,9 +290,10 @@ function inspect(registry: Registry, dist: string) {
 		);
 	}
 	const singleWordNames = new Set(
-		registry.organizations
-			.map(({ name }) => name)
-			.filter((name) => /^\p{L}+$/u.test(name)),
+		[
+			...registry.organizations.map(({ name }) => name),
+			...authorityNames(registry),
+		].filter((name) => /^\p{L}+$/u.test(name)),
 	);
 	const omitted = omittedMarkers(registry, projected);
 	const publicCategories = new Set<string>(

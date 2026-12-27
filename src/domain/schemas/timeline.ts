@@ -1,5 +1,5 @@
 import { z } from "astro/zod";
-import { id } from "./common";
+import { id } from "./common.ts";
 
 const date = z
 	.union([
@@ -9,7 +9,7 @@ const date = z
 	])
 	.refine((value) => !value.startsWith("0000"), "Year must be positive");
 
-const claim = z
+export const datedClaim = z
 	.strictObject({ sourceId: id, date, approximate: z.literal(true).optional() })
 	.refine(({ date, approximate }) => date !== "unknown" || !approximate, {
 		path: ["approximate"],
@@ -25,7 +25,7 @@ const event = z
 			"affected_people_communication",
 			"public_disclosure",
 		]),
-		claims: z.array(claim).min(1),
+		claims: z.array(datedClaim).min(1),
 		disputed: z.literal(true).optional(),
 	})
 	.superRefine(({ claims, disputed }, ctx) => {

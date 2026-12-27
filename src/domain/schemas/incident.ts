@@ -1,5 +1,11 @@
 import { z } from "astro/zod";
 import { id, text } from "./common.ts";
+import { timelineSchema } from "./timeline.ts";
+import {
+	changeSchema,
+	proceedingSchema,
+	responseSchema,
+} from "./transparency.ts";
 
 export const factSchema = z.enum(["personal_data_breach", "impact_in_chile"]);
 
@@ -132,6 +138,10 @@ export const incidentSchema = z.strictObject({
 	evidence: z.array(evidence),
 	figures: z.array(figure),
 	risk: riskFactors,
+	timeline: timelineSchema.optional(),
+	responses: z.array(responseSchema).min(1).optional(),
+	proceedings: z.array(proceedingSchema).min(1).optional(),
+	changes: z.array(changeSchema).min(1).optional(),
 	publicCopy: z
 		.strictObject({
 			title: text.max(120),
