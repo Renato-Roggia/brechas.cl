@@ -301,7 +301,9 @@ test("a verified incident can lack figures and a risk level; a request proves on
 	expect(text).toContain("no demuestra la brecha, su impacto ni una sanción");
 	expect(html).toContain('href="https://demo.example/oficio"');
 	expect(text).toContain("Impacto en Chile Fuente 1");
-	expect(text).not.toContain("Fuente 2");
+	const [assessment, proceedings] = text.split("Actuaciones oficiales");
+	expect(assessment).not.toContain("Fuente 2");
+	expect(proceedings.split("Fuentes públicas")[0]).toContain("Fuente 2");
 });
 
 test("only current public incidents have static detail pages, even after a cached rebuild", () => {

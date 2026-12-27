@@ -1,5 +1,6 @@
 ---
 import Evidence from "../../components/incident/Evidence.astro";
+import OfficialProceedings from "../../components/incident/OfficialProceedings.astro";
 import RiskAssessment from "../../components/incident/RiskAssessment.astro";
 import Sources from "../../components/incident/Sources.astro";
 import Timeline from "../../components/incident/Timeline.astro";
@@ -100,6 +101,7 @@ const { incident, organizations, sources } = Astro.props;
       </div>
     </div>
     <Timeline {incident} {organizations} {sources} />
+    <OfficialProceedings proceedings={incident.proceedings} {sources} />
     <Sources {sources} />
   </article>
 </SiteLayout>

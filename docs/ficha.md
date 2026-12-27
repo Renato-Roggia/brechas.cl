@@ -13,7 +13,7 @@ Astro genera `/brechas/{id}/` por cada incidente que entrega `getPublicRegistry(
 
 La cronología muestra solo actos documentados. Cada fecha lleva su referencia. Si distintos documentos discrepan, puedes comparar las versiones. Las fechas desconocidas o sin una única referencia temporal se agrupan aparte. Dos actos en un mismo día no tienen un orden conocido por el solo hecho de aparecer uno antes que otro en la lista.
 
-En las respuestas, identifica a la organización y distingue lo que anunció, lo que ejecutó y los resultados acreditados.
+En las respuestas, identifica a la organización y distingue lo que anunció, lo que ejecutó y los resultados acreditados. Las actuaciones oficiales llevan su propio estado y respaldo. Desde un recurso puedes volver a la resolución impugnada en la misma ficha.
 
 ## Revisión local
 
