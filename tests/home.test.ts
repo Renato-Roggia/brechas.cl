@@ -29,7 +29,13 @@ function text(html: string) {
 test("the shared header links to real destinations and marks the current page or section", () => {
 	const { dist, build } = createAstroSite();
 	build(loadRegistry(demo));
-	const pages = ["/", "/brechas/", "/organizaciones/", "/metodologia/"];
+	const pages = [
+		"/",
+		"/brechas/",
+		"/organizaciones/",
+		"/metodologia/",
+		"/proyecto/",
+	];
 	for (const path of [
 		...pages,
 		"/brechas/demo-acceso/",
@@ -42,7 +48,7 @@ test("the shared header links to real destinations and marks the current page or
 		expect(header).toMatch(wordmark);
 		expect(html.split("<footer")[1]).toMatch(wordmark);
 		const links = [...header.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)];
-		expect(links.map(([, href]) => href)).toEqual([...pages, "/#proyecto"]);
+		expect(links.map(([, href]) => href)).toEqual(pages);
 		const current = links.filter(([tag]) => tag.includes("aria-current="));
 		expect(current).toHaveLength(1);
 		expect(current[0][1]).toBe(
@@ -70,6 +76,34 @@ test("the empty homepage explains preparation in Chilean Spanish without scripts
 	expect(text(intro)).toContain("código abierto. Aún no hay fichas publicadas");
 	expect(intro).toContain('href="/metodologia/"');
 	expect(text(intro)).not.toMatch(/\d/);
+}, 60_000);
+
+test("the project page explains governance without implying that pending decisions are settled", () => {
+	const { dist, build } = createAstroSite();
+	build({ organizations: [], incidents: [], sources: [] });
+	const html = page(dist, "/proyecto/");
+	const content = text(html);
+	expect(html).toMatch(/<html\b[^>]*lang="es-CL"/);
+	expect(content).toContain("El proyecto");
+	expect(content).toContain(
+		"puede detener una publicación que exponga a alguien",
+	);
+	expect(content).toContain(
+		"Ningún pago condiciona la inclusión, modificación o retiro de una ficha",
+	);
+	expect(content).toContain("aún requieren validación humana");
+	expect(content).toContain(
+		"limitará de inmediato cualquier exposición personal",
+	);
+	expect(content).toContain("no está abierto");
+	expect(content).toContain("no envíes antecedentes sensibles");
+	expect(html).not.toMatch(/<(script|form|input)\b|mailto:/i);
+	expect(html.match(/<h1\b/g)).toHaveLength(1);
+	const values = [...charter.matchAll(/^- \*\*(.+?\.)\*\* (.+)$/gm)];
+	expect(values.length).toBeGreaterThan(0);
+	for (const [, name, description] of values) {
+		expect(content).toContain(`${name} ${description}`);
+	}
 }, 60_000);
 
 test("the homepage offers local search and links the three latest public incidents by publication date", () => {
@@ -162,19 +196,9 @@ function expectCharter(html: string) {
 	const parts = html.split('id="proyecto"');
 	expect(parts).toHaveLength(2);
 	const project = parts[1];
+	expect(project).toContain('href="/proyecto/"');
 	for (const heading of ["Misión", "Visión"]) {
 		const paragraph = charter.split(`## ${heading}\n\n`)[1].split("\n\n")[0];
 		expect(text(project)).toContain(`${heading} ${paragraph}`);
 	}
-
-	const values = Array.from(
-		charter.matchAll(/^- \*\*(.+?)\.\*\* (.+)$/gm),
-		([, name, description]) => `${name} ${description}`,
-	);
-	const terms = Array.from(
-		project.matchAll(/<dt\b[^>]*>([^<]+)<\/dt>\s*<dd\b[^>]*>([^<]+)<\/dd>/g),
-		([, name, description]) => `${name} ${description}`,
-	);
-	expect(values.length).toBeGreaterThan(0);
-	expect(terms).toEqual(values);
 }

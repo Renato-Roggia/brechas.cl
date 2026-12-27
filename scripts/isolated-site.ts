@@ -8,6 +8,7 @@ export function prepareIsolatedSite(root: string) {
 		"astro.config.mjs",
 		"package.json",
 		"tsconfig.json",
+		"docs/fundamentos.md",
 		"docs/metodologia.md",
 		"docs/identidad/huella-de-alerta.svg",
 		"public",

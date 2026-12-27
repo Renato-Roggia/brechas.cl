@@ -16,7 +16,7 @@ En otra terminal, ejecuta `pnpm dev` y abre la dirección que indique Astro. Com
 
 El comando compila el sitio en una carpeta temporal con su propio registro, caché y salida. Antes de iniciar el servidor, aplica los [mismos controles del registro y de los archivos generados](registro.md#qué-comprueba-la-compilación) que `pnpm build`. Si la revisión falla, el servidor no se inicia. Si pasa, sirve únicamente los archivos estáticos generados, en `127.0.0.1`. Al detenerlo se elimina la carpeta temporal. El `dist/` del proyecto queda disponible para comprobar la compilación habitual con `pnpm build` y `pnpm preview`.
 
-## Qué comprobar cuando estén disponibles las páginas
+## Qué comprobar en el sitio
 
 La proyección pública contiene **5 brechas, 4 organizaciones y 6 fuentes**. Este es el orden esperado por fecha de publicación editorial en la portada y en `/brechas`. Para cada ficha, agrega el identificador a `/brechas/`, por ejemplo, `/brechas/demo-acceso`.
 
@@ -27,6 +27,10 @@ La proyección pública contiene **5 brechas, 4 organizaciones y 6 fuentes**. Es
 | 06-02-2026 | `demo-pagos` | Crítico | Tómbola; datos financieros. 80 personas estimadas en el mundo y 60 registros confirmados en Uruguay. |
 | 04-02-2026 | `demo-permisos` | Medio | Núbula; datos de contacto. 30 personas estimadas en Chile. |
 | 16-01-2026 | `demo-envio` | Bajo | Envío de una lista de reservas; datos de identidad. 8 registros confirmados en Chile. |
+
+En `demo-acceso`, compara las dos fechas de detección (28 y 29 de enero) y sigue sus referencias. Comprueba la fecha aproximada de ocurrencia y la comunicación sin fecha conocida. Contrasta el anuncio de Núbula con la medida de Órbita del mismo día, la actualización posterior y el historial editorial. En `demo-respaldo`, revisa qué acredita la solicitud de antecedentes. En `demo-pagos`, comprueba que no aparezcan secciones vacías.
+
+En `/proyecto/`, comprueba que se pueda consultar la carta fundacional y el procedimiento de rectificación sin JavaScript. El canal privado sigue pendiente de habilitación.
 
 En `/organizaciones` y `/organizaciones/{identificador}`, revisa estos perfiles:
 
