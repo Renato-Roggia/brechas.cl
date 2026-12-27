@@ -90,6 +90,13 @@ Comprueba el orden: publicación de cada fuente citada → confirmación editori
 
 ### Correcciones e historial
 
+El canal privado de rectificación aún no está habilitado. No solicites antecedentes por GitHub. Cuando esté disponible, el equipo editorial seguirá estos pasos:
+
+1. Recibir y evaluar la solicitud en privado. Mantener fuera de Git la solicitud, las identidades y los documentos privados. Si hay riesgo para una persona, [retirar la ficha de inmediato](#cómo-retirar-la-autorización) y limitar la exposición sin esperar a resolver la solicitud.
+2. Contrastar los antecedentes públicos y corregir la versión completa. Eliminar el dato que se deba suprimir también de las explicaciones previas, referencias y dependencias compartidas. Revisar las demás fichas afectadas.
+3. En `changes`, distinguir una corrección de un error (`kind: "correction"`) de una actualización por nuevos antecedentes (`kind: "update"`). Indicar el día del cambio (`date`, `AAAA-MM-DD`, a más tardar el día de publicación de esta versión), el motivo (`reason`) y qué parte cambió (`scope`). Explicar el alcance sin copiar el valor retirado, ni siquiera para comparar versiones. Actualizar `publicCopy.publishedOn`.
+4. Renovar las tres decisiones y recompilar. Comprobar la supresión en el contenido y los nombres de todo `dist/`, incluidas la ficha, las explicaciones anteriores, el listado que usa el buscador, la portada y los metadatos. Reemplazar las salidas anteriores y comprobar las cachés como en el procedimiento de retiro. La [prueba de supresión](../tests/editorial-history.test.ts) usa un marcador ficticio en dos compilaciones sucesivas; no reemplaza esta comprobación.
+
 Corregir una tilde en el resumen cambia la huella y deja la revisión pendiente. Compara ambas versiones en contexto. Si compruebas que la corrección no cambia el sentido, puedes mantener el criterio editorial sin repetir la revisión completa. Registra la decisión con la nueva huella y explica la comprobación en `rationale`. Si cambia una negación, una cifra, el territorio o el grado de certeza, o si tienes dudas, repite la revisión completa.
 
 Si cambia la huella, para publicar debes renovar las **tres** decisiones. Nunca cambies solo el estado o la huella para recuperar una aprobación.

@@ -1,0 +1,64 @@
+---
+import { formatDate } from "../../registry/presentation";
+import type { PublicIncident } from "../../registry/public";
+
+interface Props {
+  changes: PublicIncident["changes"];
+}
+
+const { changes } = Astro.props;
+const entries = [...changes].sort((a, b) => b.date.localeCompare(a.date));
+---
+
+{entries.length > 0 && (
+  <section aria-labelledby="historial-editorial">
+    <h2 id="historial-editorial">Historial editorial</h2>
+    <p>
+      Las correcciones rectifican información publicada. Las actualizaciones
+      incorporan nuevos antecedentes.
+    </p>
+    <ol role="list">
+      {entries.map(({ date, kind, reason, scope }) => (
+        <li>
+          <h3>{kind === "correction" ? "Corrección" : "Actualización"}</h3>
+          <time datetime={date}>{formatDate(date)}</time>
+          <p>
+            <strong>Motivo:</strong> {reason}
+          </p>
+          <p>
+            <strong>Alcance:</strong> {scope}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
+
+<style>
+  section {
+    border-block-start: 1px solid var(--border);
+    padding-block: var(--space-5);
+    overflow-wrap: anywhere;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  time {
+    color: var(--muted-foreground);
+    font-size: var(--text-small);
+  }
+
+  li p {
+    margin-block: var(--space-2) 0;
+  }
+</style>
