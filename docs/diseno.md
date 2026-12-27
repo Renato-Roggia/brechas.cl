@@ -10,18 +10,18 @@ El [archivo de la muestra](../src/components/dev/DesignPreview.astro) también s
 
 ## Cambiar la identidad
 
-Edita las variables de `:root` en [theme.css](../src/styles/theme.css). [base.css](../src/styles/base.css) importa ese archivo y aplica la tipografía, los enlaces y el foco a través de `SiteLayout`. Cada componente mantiene su estructura y sus estilos en un archivo Astro del proyecto. Usa variables semánticas en los componentes, sin repetir códigos de color.
+Consulta la [guía de Huella de alerta](identidad/README.md) para elegir los archivos de marca y revisar los contrastes. Edita las variables de `:root` en [theme.css](../src/styles/theme.css). [base.css](../src/styles/base.css) importa ese archivo y aplica la tipografía, los enlaces y el foco a través de `SiteLayout`. Usa variables semánticas en los componentes, sin repetir códigos de color.
 
 | Elemento | Decisión y ajuste |
 | --- | --- |
-| Marca | [Wordmark.astro](../src/components/Wordmark.astro) contiene el nombre en texto y un símbolo original: una abertura entre dos bloques. Para cambiar la forma, edita el trazado del SVG. Usa `currentColor`; el lector de pantalla recibe el nombre una sola vez. |
-| Paleta | Papel `--paper` y tinta `--ink` definen `--background` y `--foreground`. El azul lapislázuli `--lapis` define `--primary`; el cobre `--copper`, `--accent`. Para superficies y texto secundario usa `--surface`, `--muted` y `--muted-foreground`. |
+| Marca | [Wordmark.astro](../src/components/Wordmark.astro) importa el SVG horizontal y le da el nombre accesible «brechas.cl». Usa `compact` en el pie. `SiteLayout` declara el favicon para todas las páginas. |
+| Paleta | Marfil `--background` y tinta `--foreground`. Reserva `--alert` para gráficos y texto grande. Usa `--accent` para interacción y foco. Para superficies y texto secundario usa `--surface`, `--muted` y `--muted-foreground`. |
 | Interacción | Usa `--primary-foreground` sobre `--primary`, `--primary-hover` al pasar el puntero y `--focus` al navegar con teclado. `--input` delimita los campos; reserva `--border` para separadores decorativos. |
 | Riesgo | `--risk-low`, `--risk-medium`, `--risk-high` y `--risk-critical` acompañan al nivel escrito. `--risk-undetermined` es neutro y lleva una línea discontinua. Indeterminado queda fuera de la escala. |
-| Tipografía | Texto del sistema (`--font-body`), títulos en Charter, Georgia o la serif disponible (`--font-heading`) y rótulos monoespaciados (`--font-label`). La escala va de `--text-label` a `--text-display`. El cuerpo usa `1rem` e interlineado de `1.55`. No se descargan fuentes ni se integran servicios de seguimiento. |
-| Espacio | `--space-1` a `--space-7` equivalen a 4, 8, 12, 16, 24, 32 y 48 px con una base de 16 px. `--gutter` regula los márgenes. `--page-width` limita la página a 70 rem y `--reading-width`, los párrafos a 65 caracteres aproximadamente. `--control-height` fija el mínimo de los controles; `--radius` y `--radius-small` suavizan las esquinas. |
+| Tipografía | DM Sans Variable para cuerpo y títulos (`--font-body`, `--font-heading`) y rótulos monoespaciados del sistema (`--font-label`). La escala va de `--text-label` a `--text-display`. La fuente se sirve desde el sitio con su [licencia](../public/dm-sans-OFL.txt), sin servicios externos. |
+| Espacio | `--space-1` a `--space-7` equivalen a 4, 8, 12, 16, 24, 32 y 48 px con una base de 16 px. `--space-section` separa los bloques y `--gutter` regula los márgenes. `--page-width` limita el contenido a 76 rem y `--reading-width`, los párrafos a 65 caracteres aproximadamente. `--control-height` fija el mínimo de los controles. |
 
-Para probar otra paleta en la muestra, cambia solo `--lapis` a `#245445` y `--copper` a `#714164` en las herramientas del navegador. El primer cambio se refleja en el símbolo, la cabecera, los enlaces, el foco y el botón principal; el segundo, en los rótulos, la navegación activa y el riesgo alto. Si el color de riesgo debe mantenerse, cambia su variable por separado. Restablece la paleta y vuelve a medir los contrastes antes de proponer cambios.
+El rojo de la marca no comunica gravedad. Sobre marfil, el contraste de las etiquetas es de 7,39:1 para bajo, 7,23:1 para medio, 6,64:1 para alto, 8,99:1 para crítico y 8,64:1 para indeterminado. Si cambias el tema, vuelve a medir los contrastes y revisa los cinco estados con [datos ficticios](vista-previa.md).
 
 ## Componer una página
 

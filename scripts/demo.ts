@@ -1,15 +1,9 @@
 import { spawnSync } from "node:child_process";
-import {
-	cpSync,
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	rmSync,
-	symlinkSync,
-} from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { prepareIsolatedSite } from "./isolated-site.ts";
 
 const { values } = parseArgs({
 	options: { port: { type: "string", default: "4322" } },
@@ -29,35 +23,11 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 	process.once(signal, () => process.exit(0));
 }
 
-for (const path of [
-	"astro.config.mjs",
-	"package.json",
-	"tsconfig.json",
-	"docs/metodologia.md",
-	"src",
-]) {
-	cpSync(join(project, path), join(root, path), {
-		recursive: true,
-		filter: (file) => file !== join(project, "src/content"),
-	});
-}
-if (existsSync(join(project, "public"))) {
-	cpSync(join(project, "public"), join(root, "public"), { recursive: true });
-}
+prepareIsolatedSite(root);
 cpSync(
 	join(project, "tests/fixtures/demo.json"),
 	join(root, "src/content/registry.json"),
 );
-
-// Link individual packages so Astro and Vite write caches only in this root.
-mkdirSync(join(root, "node_modules"));
-for (const name of ["astro", "jsonc-parser"]) {
-	symlinkSync(
-		join(project, "node_modules", name),
-		join(root, "node_modules", name),
-		"junction",
-	);
-}
 
 // Serve the static output only. The development server could expose source files.
 process.chdir(root);

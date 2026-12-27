@@ -1,39 +1,38 @@
-/* Identity: paper, ink, lapis and copper. */
-:root {
-  --paper: #faf9f4;
-  --ink: #172b3b;
-  --lapis: #124c86;
-  --copper: #914323;
+@import "@fontsource-variable/dm-sans/wght.css";
 
-  --background: var(--paper);
-  --foreground: var(--ink);
+:root {
+  --background: #fbfaf7;
+  --foreground: #191919;
   --surface: #fff;
-  --muted: #efefe8;
-  --muted-foreground: #475762;
-  --primary: var(--lapis);
+  --muted: #f1f0ec;
+  --muted-foreground: #494948;
+  --alert: #ed3929;
+  --alert-soft: #fce1da;
+  --accent: #bc271b;
+  --primary: var(--foreground);
   --primary-foreground: var(--surface);
-  --primary-hover: color-mix(in srgb, var(--primary) 65%, var(--ink));
-  --accent: var(--copper);
-  --border: #bfc5c4;
-  --input: #657580;
-  --focus: var(--primary);
+  --primary-hover: var(--accent);
+  --border: #dad9d4;
+  --input: #72726e;
+  --focus: var(--accent);
 
   --risk-low: #215d48;
   --risk-medium: #704e07;
-  --risk-high: var(--copper);
+  --risk-high: #914323;
   --risk-critical: #762b52;
   --risk-undetermined: var(--muted-foreground);
 
-  --font-body: system-ui, sans-serif;
-  --font-heading: Charter, Georgia, "Times New Roman", serif;
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --font-heading: var(--font-body);
   --font-label: ui-monospace, "Courier New", monospace;
   --text-label: 0.8125rem;
   --text-small: 0.9375rem;
-  --text-body: 1rem;
-  --text-lead: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
-  --text-title: 1.375rem;
+  --text-action: 1rem;
+  --text-body: 1.125rem;
+  --text-lead: clamp(1.125rem, 1rem + 0.4vw, 1.25rem);
+  --text-title: 1.25rem;
   --text-section: clamp(1.625rem, 1.4rem + 1vw, 2rem);
-  --text-display: clamp(2.25rem, 1.6rem + 3.4vw, 4.25rem);
+  --text-display: clamp(1.875rem, 1.5rem + 3.4vw, 4.5rem);
   --leading: 1.55;
   --leading-tight: 1.12;
 
@@ -44,10 +43,26 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --gutter: min(5vw, 4rem);
+  --space-section: clamp(2.5rem, 4.5vw, 4.25rem);
+  --space-links: clamp(1.5rem, 3vw, 2.75rem);
+  --gutter: 7vw;
   --radius-small: 0.125rem;
   --radius: 0.25rem;
-  --page-width: 70rem;
+  --page-width: 76rem;
   --reading-width: 65ch;
   --control-height: 2.875rem;
+}
+
+@media (max-width: 62rem) {
+  :root {
+    --gutter: 5vw;
+  }
+}
+
+@media (max-width: 34rem) {
+  :root {
+    --text-body: 1.0625rem;
+    --text-action: 0.9rem;
+    --space-links: 0.75rem;
+  }
 }

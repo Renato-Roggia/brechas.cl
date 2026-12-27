@@ -30,12 +30,13 @@ const {
     <title>{title} | brechas.cl</title>
     <meta name="description" content={description} />
     <meta name="referrer" content="no-referrer" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
     <a class="skip" href="#contenido">
       Saltar al contenido
     </a>
-    <header>
+    <header id="inicio">
       <a
         class="home"
         href="/"
@@ -49,8 +50,12 @@ const {
       <slot />
     </main>
     <footer>
-      <strong>brechas.cl</strong>
-      <slot name="footer" />
+      <Wordmark compact />
+      {Astro.slots.has("footer") && (
+        <div class="footer-links">
+          <slot name="footer" />
+        </div>
+      )}
     </footer>
   </body>
 </html>
@@ -64,6 +69,7 @@ const {
 
   .skip {
     position: absolute;
+    z-index: 1;
     top: var(--space-2);
     max-inline-size: calc(100% - 2 * var(--gutter));
     padding: var(--space-2) var(--space-3);
@@ -75,45 +81,47 @@ const {
   }
 
   header,
-  footer {
+  footer,
+  .footer-links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
+    gap: var(--space-2) var(--space-links);
     align-items: center;
     justify-content: space-between;
-    border-block-start: 1px solid;
   }
 
   header {
-    padding-block: var(--space-3);
-    border-block-start: 5px solid var(--primary);
-    border-block-end: 1px solid;
+    padding-block: var(--space-5);
+    border-block-end: 1px solid var(--border);
   }
 
   .home {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-height);
-    color: var(--foreground);
-    text-decoration: none;
-  }
-
-  .home[aria-current] {
-    border-block-end: 3px solid var(--accent);
+    max-inline-size: 100%;
   }
 
   main {
-    padding-block: clamp(var(--space-5), 4vw, var(--space-7));
+    padding-block: var(--space-section);
   }
 
   footer {
     padding-block: var(--space-5);
-    font-size: var(--text-small);
+    border-block-start: 1px solid var(--border);
+    font-size: var(--text-action);
+    font-weight: 620;
   }
 
-  footer > :global(a) {
+  .footer-links > :global(a) {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--control-height);
+  }
+
+  @media (max-width: 49rem) {
+    header {
+      padding-block: var(--space-4);
+    }
   }
 </style>

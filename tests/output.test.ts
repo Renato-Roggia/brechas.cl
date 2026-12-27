@@ -1,4 +1,6 @@
 import {
+	appendFileSync,
+	cpSync,
 	mkdirSync,
 	mkdtempSync,
 	rmSync,
@@ -530,6 +532,37 @@ test("allows a longer projected URL but still rejects a separate omitted URL in 
 const simpleIds = registrySchema.parse({
 	...registry,
 	incidents: ["pruebasintetica", "791"].map((id) => ({ ...incident, id })),
+});
+
+test("only accepts unmodified local fonts, even for a registry without omitted markers", () => {
+	const dist = output();
+	const empty = { organizations: [], incidents: [], sources: [] };
+	const file = join(dist, "_astro/dm-sans-latin-wght-normal.example.woff2");
+	cpSync(
+		"node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+		file,
+	);
+	assertPublicOutput(empty, dist);
+	appendFileSync(file, "extra");
+	expect(() => assertPublicOutput(empty, dist)).toThrow(
+		/^Unsafe static output$/,
+	);
+});
+
+test("SVG geometry can coincide with an omitted ID but SVG links and data cannot", () => {
+	const dist = output();
+	add(dist, "drawing.svg", '<svg><circle r="791"/></svg>');
+	assertPublicOutput(simpleIds, dist);
+	for (const tag of [
+		'<a href="/brechas/791/"/>',
+		'<circle r="791" data-id="791"/>',
+		"<text>791</text>",
+	]) {
+		add(dist, "drawing.svg", `<svg>${tag}</svg>`);
+		expect(() => assertPublicOutput(simpleIds, dist)).toThrow(
+			/^Unsafe static output$/,
+		);
+	}
 });
 
 test("allows ordinary counts, words, source-like keys and partial incident IDs", () => {

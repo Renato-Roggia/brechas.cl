@@ -6,13 +6,13 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, onTestFinished, test } from "vitest";
+import { prepareIsolatedSite } from "../scripts/isolated-site";
 import { registrySchema } from "../src/domain/validation";
 import { loadRegistry } from "../src/registry/load";
 import {
@@ -163,28 +163,7 @@ test("the loader checks for reserved imports after normalizing text", () => {
 
 function project(probe?: "editorial" | "public") {
 	const root = temporaryRoot();
-	for (const path of [
-		"astro.config.mjs",
-		"package.json",
-		"tsconfig.json",
-		"src",
-		"docs/metodologia.md",
-	]) {
-		cpSync(path, join(root, path), {
-			recursive: true,
-			filter: (path) => resolve(path) !== resolve("src/content"),
-		});
-	}
-	// Keep Astro's content cache local to this disposable build.
-	mkdirSync(join(root, "node_modules"));
-	for (const dependency of ["astro", "jsonc-parser"]) {
-		symlinkSync(
-			resolve("node_modules", dependency),
-			join(root, "node_modules", dependency),
-			"junction",
-		);
-	}
-	mkdirSync(join(root, "src/content"));
+	prepareIsolatedSite(root);
 	if (probe === "public") {
 		cpSync(
 			"tests/fixtures/public-probe.ts",
