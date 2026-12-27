@@ -90,6 +90,38 @@ test.each(["detail", "authority", "reason", "scope"])(
 	},
 );
 
+test("rejects an omitted authority in prose but allows partial matches and the authorized name", () => {
+	const name = "SinteticaXYZ";
+	const data = registrySchema.parse({
+		...registry,
+		incidents: [name, `${name} Norte`].map((authority, i) => ({
+			...incident,
+			id: `synthetic-case-${i}`,
+			publicCopy,
+			proceedings: [
+				{
+					id: "synthetic-request",
+					sourceId: "request",
+					date: "unknown",
+					kind: "information_request",
+					status: "issued",
+					authority,
+					detail: "Synthetic detail",
+				},
+			],
+		})),
+	});
+	data.incidents[1] = syntheticAuthorization(data.incidents[1], data);
+	const dist = output();
+	const allowed = `<p>Oficio de ${name} Norte. Otros: ${name}s y Otra${name}.</p>`;
+	add(dist, "index.html", allowed);
+	assertPublicOutput(data, dist);
+	add(dist, "index.html", `${allowed}<p>Oficio de ${name}.</p>`);
+	expect(() => assertPublicOutput(data, dist)).toThrow(
+		/^Unsafe static output$/,
+	);
+});
+
 test.each([
 	["entries.json", JSON.stringify({ summary: 'Updated "summary" < 2' })],
 	["entry.html", "<p>Updated &quot;summary&quot; &lt; 2</p>"],

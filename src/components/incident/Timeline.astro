@@ -38,15 +38,18 @@ const responses = incident.responses.map((response) => ({
   date: response.date,
 }));
 
-// Only position an event when the sources give a common date.
+// The last canonical date is the intersection if all other dates prefix it.
 const entries = incident.timeline.map(({ kind, claims, disputed }) => {
-  const date = claims.map((claim) => claim.date).sort()[0];
+  const date = claims
+    .map((claim) => claim.date)
+    .sort()
+    .at(-1);
   return {
     title: events[kind],
     claims,
     disputed,
     date:
-      !disputed && claims.every((claim) => claim.date.startsWith(date))
+      !disputed && date && claims.every((claim) => date.startsWith(claim.date))
         ? date
         : "unknown",
   };
