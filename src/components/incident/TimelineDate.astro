@@ -1,0 +1,30 @@
+---
+import { formatDate } from "../../registry/presentation";
+
+interface Props {
+  date: string;
+  approximate?: true;
+}
+
+const { date, approximate } = Astro.props;
+function label(value: string) {
+  if (value.length === 4) return value;
+  if (value.length === 7) {
+    return new Intl.DateTimeFormat("es-CL", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(value));
+  }
+  return formatDate(value);
+}
+---
+
+{date === "unknown" ? (
+  "Fecha desconocida"
+) : (
+  <time datetime={date}>
+    {label(date)}
+    {approximate && " (aprox.)"}
+  </time>
+)}

@@ -9,6 +9,10 @@ Astro genera `/brechas/{id}/` por cada incidente que entrega `getPublicRegistry(
 - Cada cifra conserva su unidad, territorio y precisión. Las cifras pueden superponerse. La falta de cifras no equivale a cero personas afectadas.
 - La [evaluación editorial](metodologia.md) considera el posible daño para una persona y el grado de exposición. Una brecha verificada puede tener un riesgo indeterminado. En ese caso, la ficha explica qué falta aclarar.
 
+### Fechas y cambios
+
+La cronología muestra solo actos documentados. Cada fecha lleva su referencia. Si distintos documentos discrepan, puedes comparar las versiones. Para ordenar los actos se usan solo las fechas conocidas; los actos sin fecha conocida, con fechas en disputa o sin un período común se agrupan aparte. Dos actos en un mismo día no tienen un orden conocido por el solo hecho de aparecer uno antes que otro en la lista.
+
 ## Revisión local
 
 En la [vista previa aislada](vista-previa.md), abre `/brechas/demo-acceso/` para contrastar las cifras de Chile y del mundo. Usa el teclado para seguir una referencia hasta su fuente. En `/brechas/demo-respaldo/`, revisa el nombre largo de la organización, la falta de cifras y los motivos del riesgo indeterminado. Comprueba ambas fichas en pantallas angostas y anchas. `/brechas/demo-pendiente/` debe devolver 404.
