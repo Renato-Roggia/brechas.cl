@@ -33,6 +33,16 @@ Si una observación corresponde a otro escenario del incidente, consérvala en `
 
 Distingue personas de registros, estimaciones de cifras confirmadas y el alcance nacional del mundial. Escribe cada cantidad (`value`) como un entero no negativo, sin decimales ni exponentes, para evitar redondeos al leer el archivo. Omite las cantidades desconocidas.
 
+### Fechas, respuestas y actuaciones
+
+Agrega solo las listas para las que haya antecedentes. No uses listas vacías. Cada acto lleva una referencia (`sourceId`) y su propia fecha (`date`). Conserva la precisión de la fuente: `AAAA-MM-DD`, `AAAA-MM` o `AAAA`. Si la fecha es aproximada, agrega `approximate: true`. Usa `unknown` sin `approximate` solo si la fuente acredita el acto, pero se desconoce cuándo ocurrió. El acto no puede ser posterior al documento que lo acredita. Para una medida futura, registra el anuncio y su fecha.
+
+- **Cronología (`timeline`).** Distingue ocurrencia (`occurrence`), detección (`detection`), notificación a la autoridad (`authority_notification`), comunicación a las personas (`affected_people_communication`) y divulgación pública (`public_disclosure`) en `kind`. Reúne en `claims` las fechas y fuentes del mismo acto. Conserva las discrepancias: marca `disputed: true` si y solo si dos fuentes distintas indican fechas incompatibles, sin contar aproximaciones o fechas desconocidas. Un mes y un día de ese mismo mes son compatibles. No agregues la publicación editorial: la ficha la toma de `publicCopy`.
+- **Respuestas (`responses`).** Indica una organización de la ficha (`organizationId`), el detalle (`detail`) y el tipo (`kind`): declaración (`statement`), anuncio (`announcement`), medida ejecutada (`implementation`), resultado acreditado (`outcome`), actualización (`update`) o desmentido (`denial`). Conserva la comunicación anterior y explica en la nueva a qué se refiere. No presentes una promesa como una medida ejecutada ni una medida como prueba de su resultado. Cronología y respuestas admiten fuentes originales y secundarias, salvo los resultados, que requieren una original.
+- **Actuaciones (`proceedings`).** Registra un `id` único en la ficha, el organismo o tribunal (`authority`), el tipo (`kind`), el estado (`status`) y una descripción (`detail`). Para un oficio de solicitud de antecedentes, `information_request`, cita la solicitud y usa `issued`: solo acredita su emisión. Para investigaciones, resoluciones, recursos, sanciones firmes y cierres, usa una fuente original que acredite el estado, incluida la firmeza cuando corresponda. Solo los recursos (`appeal`) llevan `relatedId`, obligatorio y referido a una resolución de la misma ficha. Consulta los [estados por actuación](../src/domain/schemas/transparency.ts).
+
+Revisa por separado si los nuevos antecedentes cambian `evidence` o `risk`. Estas listas no modifican por sí solas los hechos ni el nivel de riesgo. Evita nombres de personas y detalles que permitan identificarlas al combinar las distintas secciones.
+
 ### Qué se mostrará en el sitio
 
 Prepara `publicCopy` antes de pedir las revisiones. Sin este contenido la ficha no se publica.
@@ -52,7 +62,7 @@ Cada decisión es humana y se registra por separado. Usa un rol o alias público
 ### 1. Confirmar los hechos
 
 1. Desde la raíz del proyecto, ejecuta `node src/registry/revisions.ts`. El comando valida el registro sin modificarlo. Por cada ficha muestra, en orden, su posición en el archivo (desde `registry.incidents[0]`), la huella de la versión actual (`revision`), la decisión vigente y el estado de verificación. Si no hay fichas, no muestra filas.
-2. Coteja el resumen, las conclusiones, ambos hechos, el alcance territorial, las cifras y el riesgo con las fuentes. Si cambió una organización o una fuente compartida, revisa **cada ficha que la cite**, aunque la fuente solo respalde una cifra o un factor de riesgo. Una decisión sobre otra versión queda pendiente, aun si el archivo conserva la decisión anterior. Las contradicciones, refutaciones y faltas de respaldo se siguen evaluando según la metodología.
+2. Coteja el resumen, las conclusiones, ambos hechos, el alcance territorial, las cifras y el riesgo con las fuentes. Revisa también cada fecha, respuesta, actuación y cambio editorial. Si cambió una organización o una fuente compartida, revisa **cada ficha que la cite**, aunque solo se cite en la cronología. Una decisión sobre otra versión queda pendiente, aun si el archivo conserva la decisión anterior. Las contradicciones, refutaciones y faltas de respaldo se siguen evaluando según la metodología.
 3. Si aún no hay decisión, conserva `pending` sin otros campos. Para confirmar o descartar el caso, reemplaza el objeto `editorialReview` completo:
 
    | Campo | Qué registrar |
@@ -84,7 +94,7 @@ Corregir una tilde en el resumen cambia la huella y deja la revisión pendiente.
 
 Si cambia la huella, para publicar debes renovar las **tres** decisiones. Nunca cambies solo el estado o la huella para recuperar una aprobación.
 
-La huella incluye `publicCopy`, las organizaciones vinculadas y cada fuente citada con su `documentVersion`. El formato del JSON y el orden de las colecciones no cambian la huella. Sí pueden cambiarla el texto y el orden de las listas dentro de la ficha. `editorialReview`, `privacyReview` y `publicationDecision` quedan fuera de la huella. El [formato actual](architecture/decisions/0004-publication.md) no traslada aprobaciones de versiones anteriores.
+La huella incluye `publicCopy`, la cronología, las respuestas, las actuaciones, el historial público, las organizaciones vinculadas y cada fuente citada con su `documentVersion`. El formato del JSON y el orden de las colecciones no cambian la huella. Sí pueden cambiarla el texto y el orden de las listas dentro de la ficha. `editorialReview`, `privacyReview` y `publicationDecision` quedan fuera de la huella. El [formato 3](architecture/decisions/0005-transparency.md) exige renovar las decisiones anteriores incluso en fichas sin los campos nuevos.
 
 Conserva en el historial la ficha revisada, sus dependencias y sus decisiones juntas. Revisa los cambios con `git log -p -- src/content/registry.json` para ver también las decisiones posteriores sobre una misma huella. En cada commit pertinente, consulta el archivo completo con `git show <commit>:src/content/registry.json` y ubica la ficha por su `id`. Para comprobar la huella, ejecuta `node src/registry/revisions.ts` en una copia de ese commit con sus dependencias. Así recuperas los antecedentes registrados, no el contenido histórico de un sitio externo.
 

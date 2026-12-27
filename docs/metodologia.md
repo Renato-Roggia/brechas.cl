@@ -111,6 +111,16 @@ Ni la exposición confirmada ni una afirmación de impacto local reemplazan la e
 
 La decisión editorial solo rige para la versión revisada. Si cambia la huella de la ficha, que incluye las organizaciones vinculadas y las fuentes citadas, la revisión queda pendiente. El equipo debe [comprobar los cambios y registrar la decisión sobre la nueva versión](registro.md#cómo-registrar-o-renovar-la-revisión-editorial).
 
+## Cronología, respuestas y actuaciones oficiales
+
+Distinguimos cuándo ocurrió la brecha, cuándo se detectó y cuándo se informó a la autoridad, a las personas afectadas o al público. Conservamos la precisión de cada fuente. Si dos documentos dan fechas incompatibles para un mismo hecho, mostramos ambas con sus referencias. El tiempo transcurrido entre publicaciones no demuestra por sí solo un incumplimiento.
+
+Atribuimos cada respuesta a la organización que la dio. Un anuncio no prueba que se haya ejecutado una medida ni que haya dado resultado. La falta de un comunicado público tampoco demuestra que la organización no haya actuado.
+
+Registramos por separado las actuaciones de autoridades y tribunales. Un oficio de solicitud de antecedentes no demuestra una infracción. Una investigación puede cerrarse sin sanción. Solo presentamos una sanción como firme si una fuente original acredita su firmeza. Para cambiar la verificación o el riesgo, revisamos la evidencia de cada hecho y los factores de daño y exposición.
+
+La fecha de publicación de la ficha corresponde a la versión que estás leyendo. Su historial distingue los errores que corregimos de los cambios por nuevos antecedentes. Explicamos cuándo, qué y por qué cambió sin repetir información retirada.
+
 ## Privacidad y autorización para publicar
 
 Ni la verificación del caso ni el nivel de riesgo autorizan la publicación. Una vez confirmados los hechos, un editor debe aprobar la revisión de privacidad. Luego, quien se encarga de publicar debe comprobar ambas revisiones y autorizar expresamente la publicación de esa misma versión de la ficha. Registramos las tres decisiones humanas por separado, aunque las tome la misma persona.

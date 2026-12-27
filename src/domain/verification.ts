@@ -29,6 +29,13 @@ export function citedSourceIds(incident: Incident) {
 	];
 	const sourceIds = new Set(citations.map(({ sourceId }) => sourceId));
 	if (harm) sourceIds.add(harm.sourceId);
+	for (const event of incident.timeline ?? []) {
+		for (const claim of event.claims) sourceIds.add(claim.sourceId);
+	}
+	for (const response of incident.responses ?? [])
+		sourceIds.add(response.sourceId);
+	for (const action of incident.proceedings ?? [])
+		sourceIds.add(action.sourceId);
 	return sourceIds;
 }
 
@@ -52,7 +59,7 @@ export function verifyIncident(
 	const revision = hash(
 		"sha256",
 		JSON.stringify({
-			format: 2,
+			format: 3,
 			incident: material,
 			organizations: incident.organizationIds.map((id) =>
 				organizations.get(id),

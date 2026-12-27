@@ -3,7 +3,7 @@
 - **0.0.1 · Fundación.** Portada, carta fundacional, integración continua y reglas de colaboración.
 - **0.1 · [Metodología](metodologia.md).** Definir esquemas de organizaciones, incidentes y fuentes. Probar las reglas de verificación y riesgo con casos sintéticos.
 - **0.2 · Registro.** Implementar fichas, búsqueda y filtros con revisión humana.
-- **0.3 · Transparencia.** Distinguir fechas, respuestas y actuaciones regulatorias. Registrar correcciones.
+- **0.3 · Transparencia.** Incorporar cronología, respuestas por organización, actuaciones de autoridades y tribunales e historial editorial en las [fichas](ficha.md). Explicar en `/proyecto/` las responsabilidades y cómo se tratarán las solicitudes de rectificación.
 - **0.4 · Datos abiertos.** Publicar estadísticas, límites de cobertura, JSON, CSV y RSS tras revisar la posibilidad de reidentificación.
 - **0.5 · Comunidad.** Evaluar un buzón privado con eliminación automática y acceso restringido.
 - **1.0 · Lanzamiento.** Completar revisión editorial, técnica, de accesibilidad y jurídica.
@@ -21,3 +21,9 @@ En 0.1, `editorialReview` solo indica si la revisión está pendiente, si se con
 - Cada decisión debe permitir reconstruir quién revisó qué versión, cuándo y por qué, sin guardar antecedentes privados. La autoría de un cambio en Git no acredita por sí sola la revisión.
 - La revisión de privacidad es obligatoria antes de publicar, incluido el riesgo de identificar a personas al combinar los datos.
 - La publicación requiere una autorización independiente para la versión revisada. Ni la verificación del caso ni el nivel de riesgo autorizan su publicación.
+
+### Criterios de aceptación de la versión 0.3
+
+- Conservar la fuente y la precisión de cada fecha. Distinguir un anuncio, una medida ejecutada y un resultado acreditado. Documentar el estado de cada actuación oficial sin inferir responsabilidad.
+- Incluir todos los cambios y dependencias en la [revisión de la ficha](registro.md). Comprobar la supresión en dos compilaciones sucesivas sin repetir información retirada en el historial.
+- Revisar con el equipo la [accesibilidad](diseno.md#revisión-con-el-equipo), el lenguaje sobre actuaciones oficiales y el procedimiento de rectificación. Validar las declaraciones de financiamiento y conflictos de interés antes de publicarlas.

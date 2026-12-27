@@ -50,6 +50,46 @@ test("rejects an unauthorized summary in nested metadata without echoing the fil
 	);
 });
 
+test.each(["detail", "authority", "reason", "scope"])(
+	"rejects omitted transparency text in %s without logging it",
+	(field) => {
+		const marker = "Synthetic omitted text";
+		const snapshot = registrySchema.parse({
+			...registry,
+			incidents: [
+				{
+					...incident,
+					proceedings: [
+						{
+							id: "synthetic-request",
+							sourceId: "request",
+							date: "unknown",
+							kind: "information_request",
+							status: "issued",
+							authority: field === "authority" ? marker : "Synthetic authority",
+							detail: field === "detail" ? marker : "Synthetic detail",
+						},
+					],
+					changes: [
+						{
+							kind: "correction",
+							date: "2026-01-20",
+							reason: field === "reason" ? marker : "Synthetic reason",
+							scope: field === "scope" ? marker : "Synthetic scope",
+						},
+					],
+				},
+			],
+		});
+		const dist = output();
+		assertPublicOutput(snapshot, dist);
+		add(dist, "index.html", `<p>${marker}</p>`);
+		expect(() => assertPublicOutput(snapshot, dist)).toThrow(
+			/^Unsafe static output$/,
+		);
+	},
+);
+
 test.each([
 	["entries.json", JSON.stringify({ summary: 'Updated "summary" < 2' })],
 	["entry.html", "<p>Updated &quot;summary&quot; &lt; 2</p>"],

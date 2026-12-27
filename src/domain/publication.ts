@@ -34,6 +34,10 @@ export type PublicIncident = {
 	figures: Incident["figures"];
 	dataCategories: Incident["risk"]["dataCategories"];
 	risk: PublicRisk;
+	timeline: NonNullable<Incident["timeline"]>;
+	responses: NonNullable<Incident["responses"]>;
+	proceedings: NonNullable<Incident["proceedings"]>;
+	changes: NonNullable<Incident["changes"]>;
 };
 export type PublicRegistry = {
 	incidents: PublicIncident[];
@@ -147,6 +151,51 @@ export function projectPublicRegistry(registry: Registry): PublicRegistry {
 			),
 			dataCategories: incident.risk.dataCategories.map(
 				({ category, sourceId }) => ({ category, sourceId }),
+			),
+			timeline: (incident.timeline ?? []).map(({ kind, claims, disputed }) => ({
+				kind,
+				disputed,
+				claims: claims.map(({ sourceId, date, approximate }) => ({
+					sourceId,
+					date,
+					approximate,
+				})),
+			})),
+			responses: (incident.responses ?? []).map(
+				({ organizationId, sourceId, date, approximate, kind, detail }) => ({
+					organizationId,
+					sourceId,
+					date,
+					approximate,
+					kind,
+					detail,
+				}),
+			),
+			proceedings: (incident.proceedings ?? []).map(
+				({
+					id,
+					authority,
+					sourceId,
+					date,
+					approximate,
+					kind,
+					status,
+					detail,
+					relatedId,
+				}) => ({
+					id,
+					authority,
+					sourceId,
+					date,
+					approximate,
+					kind,
+					status,
+					detail,
+					relatedId,
+				}),
+			),
+			changes: (incident.changes ?? []).map(
+				({ date, kind, reason, scope }) => ({ date, kind, reason, scope }),
 			),
 			risk,
 		});
