@@ -11,7 +11,7 @@ Astro genera `/brechas/{id}/` por cada incidente que entrega `getPublicRegistry(
 
 ### Fechas y cambios
 
-La cronología muestra solo actos documentados. Cada fecha lleva su referencia. Si distintos documentos discrepan, puedes comparar las versiones. Las fechas desconocidas o sin una única referencia temporal se agrupan aparte. Dos actos en un mismo día no tienen un orden conocido por el solo hecho de aparecer uno antes que otro en la lista.
+La cronología muestra solo actos documentados. Cada fecha lleva su referencia. Si distintos documentos discrepan, puedes comparar las versiones. Para ordenar los actos se usan solo las fechas conocidas; los actos sin fecha conocida, con fechas en disputa o sin un período común se agrupan aparte. Dos actos en un mismo día no tienen un orden conocido por el solo hecho de aparecer uno antes que otro en la lista.
 
 ## Revisión local
 

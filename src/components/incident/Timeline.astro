@@ -17,18 +17,19 @@ const events = {
   public_disclosure: "Divulgación pública",
 };
 
-// The last canonical date is the intersection if all other dates prefix it.
+// The last known date is the intersection if all other known dates prefix it.
 const entries = incident.timeline.map(({ kind, claims, disputed }) => {
-  const date = claims
+  const knownDates = claims
     .map((claim) => claim.date)
-    .sort()
-    .at(-1);
+    .filter((date) => date !== "unknown")
+    .sort();
+  const date = knownDates.at(-1);
   return {
     title: events[kind],
     claims,
     disputed,
     date:
-      !disputed && date && claims.every((claim) => date.startsWith(claim.date))
+      !disputed && date && knownDates.every((value) => date.startsWith(value))
         ? date
         : "unknown",
   };
