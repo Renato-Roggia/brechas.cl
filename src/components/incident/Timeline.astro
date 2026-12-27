@@ -1,5 +1,8 @@
 ---
-import type { OrganizationPresentation } from "../../registry/presentation";
+import {
+  type OrganizationPresentation,
+  responseLabels,
+} from "../../registry/presentation";
 import type { PublicIncident, PublicSource } from "../../registry/public";
 import SourceLinks from "./SourceLinks.astro";
 import TimelineDate from "./TimelineDate.astro";
@@ -19,18 +22,11 @@ const events = {
   public_disclosure: "Divulgación pública",
 };
 
-const responseLabels = {
-  statement: "Declaración",
-  announcement: "Anuncio",
-  implementation: "Medida ejecutada",
-  outcome: "Resultado acreditado",
-  update: "Actualización",
-  denial: "Desmentido",
-};
 const names = new Map(
   organizations.map((org) => [org.id, org.displayName ?? org.name]),
 );
 const responses = incident.responses.map((response) => ({
+  kind: response.kind,
   title: responseLabels[response.kind],
   organization: names.get(response.organizationId),
   detail: response.detail,
@@ -93,7 +89,13 @@ const groups = [
                     {"organization" in item && (
                       <div class="organization">{item.organization}</div>
                     )}
-                    <strong>{item.title}</strong>
+                    <strong>
+                      {"kind" in item ? (
+                        <data value={item.kind}>{item.title}</data>
+                      ) : (
+                        item.title
+                      )}
+                    </strong>
                     {"detail" in item && <p>{item.detail}</p>}
                     {"disputed" in item && item.disputed && (
                       <p>
