@@ -79,3 +79,37 @@ export const responseLabels = {
 	update: "Actualización",
 	denial: "Desmentido",
 } satisfies Record<PublicIncident["responses"][number]["kind"], string>;
+
+type Proceeding = PublicIncident["proceedings"][number];
+
+const proceedingKinds = {
+	information_request: "Solicitud de antecedentes",
+	investigation: "Investigación",
+	resolution: "Resolución",
+	appeal: "Recurso",
+	final_sanction: "Sanción firme",
+	closure: "Cierre del procedimiento",
+} satisfies Record<Proceeding["kind"], string>;
+
+const proceedingStatuses = {
+	issued: "Emitida",
+	open: "Abierta",
+	closed_without_sanction: "Cierre sin sanción",
+	closed: "Cerrada",
+	appealed: "Impugnada",
+	final: "Firme",
+	pending: "Pendiente",
+	upheld: "Acogido",
+	dismissed: "Rechazado",
+} satisfies Record<Proceeding["status"], string>;
+
+export function proceedingLabels({ kind, status }: Proceeding) {
+	let label = proceedingStatuses[status];
+	if (kind === "investigation" && status === "closed_without_sanction")
+		label = "Cerrada sin sanción";
+	if (kind === "closure" && status === "closed") label = "Cerrado";
+	return {
+		kind: { value: kind, label: proceedingKinds[kind] },
+		status: { value: `${kind}:${status}`, label },
+	};
+}

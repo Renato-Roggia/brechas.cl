@@ -1,0 +1,120 @@
+---
+import { proceedingLabels } from "../../registry/presentation";
+import type { PublicIncident, PublicSource } from "../../registry/public";
+import SourceLinks from "./SourceLinks.astro";
+import TimelineDate from "./TimelineDate.astro";
+
+interface Props {
+  proceedings: PublicIncident["proceedings"];
+  sources: PublicSource[];
+}
+
+const { proceedings, sources } = Astro.props;
+---
+
+{proceedings.length > 0 && (
+  <section aria-labelledby="actuaciones-oficiales">
+    <h2 id="actuaciones-oficiales">Actuaciones oficiales</h2>
+    <p>
+      El estado de estas actuaciones es distinto de la verificación de la brecha
+      y de la evaluación de riesgo para las personas.
+    </p>
+    <ol role="list">
+      {proceedings.map((action) => {
+        const { kind, status } = proceedingLabels(action);
+        return (
+          <li id={`actuacion-${action.id}`} tabindex="-1">
+            <h3>
+              <data value={kind.value}>{kind.label}</data>
+            </h3>
+            <dl>
+              <div>
+                <dt>Autoridad</dt>
+                <dd>{action.authority}</dd>
+              </div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>
+                  <TimelineDate
+                    date={action.date}
+                    approximate={action.approximate}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  <data value={status.value}>{status.label}</data>
+                </dd>
+              </div>
+            </dl>
+            <p>{action.detail}</p>
+            {action.kind === "information_request" && (
+              <p>
+                Por sí sola, la solicitud no confirma la brecha, no acredita una
+                infracción ni implica una sanción.
+              </p>
+            )}
+            {action.relatedId && (
+              <p>
+                <a href={`#actuacion-${action.relatedId}`}>
+                  Ver resolución impugnada en esta ficha
+                </a>
+              </p>
+            )}
+            <SourceLinks {sources} sourceIds={[action.sourceId]} />
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+)}
+
+<style>
+  section {
+    border-block-start: 1px solid var(--border);
+    padding-block: var(--space-5);
+    overflow-wrap: anywhere;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+
+  li:target {
+    background: var(--muted);
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin-block: var(--space-2);
+    font-size: var(--text-small);
+  }
+
+  dl > div {
+    min-inline-size: 0;
+  }
+
+  dt {
+    color: var(--muted-foreground);
+  }
+
+  dd {
+    margin-inline-start: 0;
+    font-weight: 600;
+  }
+
+  li p {
+    margin-block: var(--space-2);
+  }
+</style>
