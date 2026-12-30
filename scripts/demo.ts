@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -25,6 +25,11 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 }
 
 prepareIsolatedSite(root);
+const { demoGuides } = await import("../tests/fixtures/demo-guides.ts");
+writeFileSync(
+	join(root, "src/registry/guide-data.json"),
+	JSON.stringify(demoGuides),
+);
 cpSync(
 	join(project, "tests/fixtures/demo.json"),
 	join(root, "src/content/registry.json"),
