@@ -318,6 +318,13 @@ async function interactions(browser: Browser) {
 		await send("Page.navigate", { url: new URL(path, base).href });
 		await ready(path);
 	}
+	async function waitForGuideHeading(id: string, label: string) {
+		await waitForNavigation(
+			() =>
+				evaluate<boolean>(`document.activeElement.matches('h2#${id}:target')`),
+			label,
+		);
+	}
 	async function tabTo(selector: string) {
 		for (let i = 0; i < 60; i++) {
 			await press("Tab");
@@ -342,7 +349,17 @@ async function interactions(browser: Browser) {
 	await visit("/");
 	await theme("system");
 	const background = "getComputedStyle(document.body).backgroundColor";
+	const fingerprints =
+		"Array.from(document.querySelectorAll('body > header .fingerprint, body > footer .fingerprint'))";
+	const ink = `${fingerprints}.map(icon=>getComputedStyle(icon.querySelector('.ink')).stroke)`;
+	const animated = `${fingerprints}.map(icon=>getComputedStyle(icon.querySelector('[pathLength]')).animationName !== 'none')`;
 	const dark = await evaluate(background);
+	const darkInk = await evaluate<string[]>(ink);
+	assert.deepEqual(
+		await evaluate(animated),
+		[false, false],
+		"Huella con movimiento reducido",
+	);
 	await tabTo(trigger);
 	await press("Enter");
 	await expect(
@@ -362,6 +379,11 @@ async function interactions(browser: Browser) {
 	await expect(closed, "Selección no devolvió el foco");
 	await theme("light");
 	assert.notEqual(await evaluate(background), dark);
+	const lightInk = await evaluate<string[]>(ink);
+	assert(
+		lightInk.length === 2 && lightInk.every((color, i) => color !== darkInk[i]),
+		"Huella sin cambio de tema",
+	);
 	await visit("/brechas/");
 	await theme("light");
 	assert.notEqual(await evaluate(background), dark);
@@ -370,6 +392,23 @@ async function interactions(browser: Browser) {
 	await press("Enter");
 	await theme("system");
 	assert.equal(await evaluate(background), dark);
+	await send("Emulation.setEmulatedMedia", {
+		features: [
+			{ name: "prefers-color-scheme", value: "dark" },
+			{ name: "prefers-reduced-motion", value: "no-preference" },
+		],
+	});
+	assert.deepEqual(
+		await evaluate(animated),
+		[true, true],
+		"Huella sin animación",
+	);
+	await send("Emulation.setEmulatedMedia", {
+		features: [
+			{ name: "prefers-color-scheme", value: "dark" },
+			{ name: "prefers-reduced-motion", value: "reduce" },
+		],
+	});
 
 	async function results(count: number) {
 		await expect(
@@ -493,6 +532,7 @@ async function interactions(browser: Browser) {
 			`Cerrar detalle ${i + 1} sin JavaScript`,
 		);
 	}
+	checkpoint("guide-navigation");
 	await tabTo(`main a[href="${accountsGuide}"]`);
 	await press("Enter");
 	await ready(accountsGuide);
@@ -518,11 +558,8 @@ async function interactions(browser: Browser) {
 		const section = `section[aria-labelledby=${anchor}]`;
 		await tabTo(`main a[href="${fraudGuide}#${anchor}"]`);
 		await press("Enter");
-		await ready(fraudGuide);
-		await expect(
-			`document.activeElement.matches('h2#${anchor}:target')`,
-			"Foco de la situación elegida",
-		);
+		await browser.waitForPage(`${fraudGuide}#${anchor}`);
+		await waitForGuideHeading(anchor, "Foco de la situación elegida");
 		await tabTo(`${section} summary`);
 		await press("Enter");
 		await expect(
@@ -531,10 +568,7 @@ async function interactions(browser: Browser) {
 		);
 		await tabTo(`${section} a[href="#situaciones"]`);
 		await press("Enter");
-		await expect(
-			`document.activeElement.matches('h2#situaciones:target')`,
-			"Volver al menú de situaciones",
-		);
+		await waitForGuideHeading("situaciones", "Volver al menú de situaciones");
 	}
 }
 
