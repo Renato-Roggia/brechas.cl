@@ -11,6 +11,8 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import { expect, onTestFinished, test } from "vitest";
 import { prepareIsolatedSite } from "../scripts/isolated-site";
 import { productionRevision } from "../src/registry/contract";
@@ -77,6 +79,56 @@ test("reuses shared references and classifies only documented risks", () => {
 	expect(result.incidents[1].risk.level).toBe("high");
 	expect(result.incidents[1].figures[0].scope).toEqual({ kind: "chile" });
 	expect(result.incidents[0].summary).toContain(proposal.impactInChile);
+});
+
+test("treats a root URL with or without its slash as the same source", () => {
+	const root = "https://synthetic.test";
+	const registry = projectCards({
+		version: 3,
+		entries: [
+			{ ...card, sources: [{ ...source, url: root }] },
+			{ ...assessed, sources: [{ ...source, url: `${root}/` }] },
+		],
+	});
+	expect(registry.sources).toEqual([{ ...source, url: `${root}/` }]);
+});
+
+const shared = { id: "a", name: "Entidad" };
+
+test.each(["country", "sector"])(
+	"rejects an omitted %s paired with an explicit display default",
+	(field) => {
+		const explicit = { ...shared, [field]: "Sin información" };
+		const entries = [
+			{ ...card, organizations: [shared] },
+			{ ...assessed, organizations: [explicit] },
+		];
+		expect(() => projectCards({ version: 3, entries })).toThrow();
+	},
+);
+
+test("defaults missing details on shared organizations and sorts references by id", () => {
+	const entry = {
+		...card,
+		organizations: [organization, shared],
+		sources: [
+			source,
+			{
+				...source,
+				id: "a",
+				url: "https://synthetic.test/documentVersion/report",
+			},
+		],
+	};
+	const result = projectCards({
+		version: 3,
+		entries: [entry, { ...assessed, organizations: [shared] }],
+	});
+	expect(result.organizations).toStrictEqual([
+		{ ...shared, sector: "Sin información", country: "Sin información" },
+		organization,
+	]);
+	expect(result.sources.map(({ id }) => id)).toEqual(["a", source.id]);
 });
 
 test("orders recent editions first, then by incident ID", () => {
@@ -153,6 +205,20 @@ test("refuses partial proposals, unsupported claims, unsafe fields and ambiguous
 		[{ ...card, facts: card.facts.slice(1) }],
 		[{ ...card, sources: [{ ...source, kind: "secondary" }] }],
 		[{ ...card, publishedOn: "2025-01-01" }],
+		[{ ...card, sources: [{ ...source, publishedOn: "0999-12-31" }] }],
+		[
+			{
+				...card,
+				changes: [
+					{
+						date: "0999-12-31",
+						kind: "update",
+						reason: "Aviso",
+						scope: "Cifra",
+					},
+				],
+			},
+		],
 		[{ ...card, summary: "private@synthetic.test" }],
 		[{ ...card, sources: [{ ...source, url: `${source.url}?query=1` }] }],
 		[card, { ...assessed, sources: [{ ...source, title: "Otra versión" }] }],
@@ -177,7 +243,7 @@ test("only accepts exact editorial pins", ({ onTestFinished }) => {
 
 const checkout = process.env.BRECHAS_REGISTRY_TEST_DIR;
 test.runIf(checkout)(
-	"checks proposal history, generation, publication, correction and withdrawal with registry tools",
+	"checks proposal history, publication, correction, withdrawal and return with registry tools",
 	() => {
 		if (!checkout) throw new Error();
 		const root = mkdtempSync(join(tmpdir(), "brechas-contract-"));
@@ -187,6 +253,7 @@ test.runIf(checkout)(
 		for (const path of [
 			"verify.mjs",
 			"cards.mjs",
+			"v3/schema.json",
 			"manifest.json",
 			"registry.json",
 			"schema.json",
@@ -231,15 +298,263 @@ test.runIf(checkout)(
 				env,
 			}).status;
 		}
+		function review(against = base) {
+			const output = join(root, "output");
+			const summary = join(root, "summary");
+			writeFileSync(output, "");
+			writeFileSync(summary, "");
+			const { status } = spawnSync(
+				process.execPath,
+				["verify.mjs", "--proposal", "--history", against],
+				{
+					cwd: repo,
+					env: { ...env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+				},
+			);
+			return {
+				status,
+				output: readFileSync(output, "utf8").trim(),
+				summary: readFileSync(summary, "utf8"),
+			};
+		}
 		git("init", "-q", "-b", "main", "--object-format=sha1");
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
+		const ajv = new Ajv2020();
+		addFormats(ajv);
+		const schema = readFileSync(join(repo, "v3/schema.json"));
+		const accepts = ajv.compile(JSON.parse(schema.toString()));
+		expect(accepts(card)).toBe(true);
+		expect(accepts(draft)).toBe(false);
+		for (const key of [
+			"facts",
+			"recommendedActions",
+			"publishedOn",
+			"uncertainty",
+		]) {
+			expect(accepts({ ...card, [key]: undefined })).toBe(false);
+		}
+		expect(accepts({ ...card, facts: card.facts.slice(1) })).toBe(false);
 		const base = commit();
-		mkdirSync(join(repo, "fichas"));
 		const path = join(repo, `fichas/${card.id}.json`);
+		const rawDraft = JSON.stringify(draft);
+		const trailingComma = (json: string) => `${json.slice(0, -1)},}`;
+		const withQuote = (words: string) =>
+			rawDraft.replace(draft.summary, `El aviso dice "${words}".`);
+		for (const [branch, entry] of [
+			["duplicate-key", Buffer.from(`{"summary":"Otra",${rawDraft.slice(1)}`)],
+			["ambiguous", Buffer.from(rawDraft.replace(draft.summary, 'Uno" "dos'))],
+			[
+				"comma-quote-private",
+				Buffer.from(
+					rawDraft.replace(
+						draft.summary,
+						'Dice "prueba", private@synthetic.test',
+					),
+				),
+			],
+			[
+				"comma-quote-unknown",
+				Buffer.from(
+					rawDraft.replace(
+						draft.summary,
+						'Dice "prueba", luego.","private":"texto',
+					),
+				),
+			],
+			[
+				"redundant-escape",
+				Buffer.from(rawDraft.replace("Exposición", "\\u0045xposición")),
+			],
+			[
+				"comma-with-private-text",
+				Buffer.from(
+					trailingComma(
+						rawDraft.replace(draft.summary, "private@synthetic.test"),
+					),
+				),
+			],
+			[
+				"quotes-with-private-text",
+				Buffer.from(withQuote("private@synthetic.test")),
+			],
+			[
+				"comma-with-unknown-field",
+				Buffer.from(trailingComma(JSON.stringify({ ...draft, private: true }))),
+			],
+			["restricted-text", { ...draft, summary: "private@synthetic.test" }],
+			[
+				"restricted-choice",
+				{
+					...draft,
+					sources: [{ url: source.url, kind: "private@synthetic.test" }],
+				},
+			],
+			[
+				"restricted-link",
+				{ ...draft, sources: [{ url: `${source.url}?query=1` }] },
+			],
+			[
+				"unknown-field",
+				{
+					...draft,
+					organizations: [{ name: organization.name, private: true }],
+				},
+			],
+			[
+				"invalid-utf8",
+				Buffer.from(JSON.stringify({ ...draft, summary: "\u00ff" }), "latin1"),
+			],
+			["unexpected-file", null],
+		] as const) {
+			git("switch", "-q", "-c", branch, base);
+			mkdirSync(join(repo, "fichas"), { recursive: true });
+			const extra = join(repo, "notes.txt");
+			if (Buffer.isBuffer(entry)) writeFileSync(path, entry);
+			else if (entry) writeFileSync(path, JSON.stringify(entry));
+			else writeFileSync(extra, "");
+			commit();
+			if (!entry) rmSync(extra);
+			writeFileSync(path, JSON.stringify(card));
+			commit();
+			expect(check(), branch).toBe(0);
+			expect(check("--proposal", "--history", base), branch).toBe(1);
+			expect(check("--history", base), branch).toBe(1);
+		}
+		git("switch", "-q", "main");
+		mkdirSync(join(repo, "fichas"), { recursive: true });
+		for (const broken of [
+			trailingComma(rawDraft),
+			withQuote("datos de contacto"),
+			rawDraft.replace(draft.summary, 'El aviso dice: "datos de contacto".'),
+			rawDraft.replace(
+				draft.summary,
+				'El aviso dice "contacto", según la fuente.',
+			),
+			rawDraft.replace(draft.summary, 'El aviso, según "la fuente".'),
+		]) {
+			writeFileSync(path, broken);
+			commit();
+			expect(check("--proposal", "--history", base)).toBe(1);
+			writeFileSync(path, rawDraft);
+			commit();
+			expect(check("--proposal", "--history", base)).toBe(0);
+		}
+		const pending = review();
+		expect(pending).toMatchObject({ status: 0, output: "ready=false" });
+		for (const field of [
+			"title",
+			"organizations",
+			"sources",
+			"facts",
+			"personal_data_breach",
+			"impact_in_chile",
+			"recommendedActions",
+			"uncertainty",
+			"publishedOn",
+			"Mantenimiento",
+		])
+			expect(pending.summary).toContain(field);
+		expect(pending.summary).not.toContain(organization.name);
+		expect(pending.summary).not.toContain(source.url);
+		expect(check()).not.toBe(0);
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...draft,
+				recommendedActions: [],
+				sources: [{ url: "https://synthetic.test" }],
+			}),
+		);
+		commit();
+		const emptyActions = review();
+		expect(emptyActions).toMatchObject({ status: 0, output: "ready=false" });
+		expect(emptyActions.summary).toContain("recommendedActions");
+		expect(emptyActions.summary).toContain("sources.kind");
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...draft,
+				sources: [
+					{ url: "https://synthetic.test" },
+					{ url: "https://synthetic.test/" },
+				],
+			}),
+		);
+		commit();
+		expect(review().status).toBe(1);
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...card,
+				facts: [],
+				sources: [{ ...source, kind: "secondary" }],
+			}),
+		);
+		commit();
+		const secondary = review();
+		expect(secondary).toMatchObject({ status: 0, output: "ready=false" });
+		expect(secondary.summary).toContain("fuente original");
+		expect(secondary.summary).not.toContain("sources.kind");
+		const decimal = JSON.stringify({
+			...card,
+			figures: assessed.figures,
+			summary: "Valor 12.0 sin redondeo.",
+		}).replace('"value":12', '"value":12.0');
+		writeFileSync(path, decimal);
+		commit();
+		expect(check("--history", base)).toBe(0);
+		const edition = (raw: string) =>
+			readProduction(
+				new Map([
+					["v3/schema.json", schema],
+					[`fichas/${card.id}.json`, Buffer.from(raw)],
+				]),
+			);
+		expect(edition(decimal).incidents[0].summary).toContain("Valor 12.0");
+		expect(edition(decimal).incidents[0].figures[0].value).toBe(12);
+		for (const invalid of ["12.1", "12.0000000000000001", '12.0,"value":12']) {
+			const raw = decimal.replace('"value":12.0', `"value":${invalid}`);
+			writeFileSync(path, raw);
+			expect(check("--proposal")).toBe(1);
+			expect(() => edition(raw)).toThrow();
+		}
+		writeFileSync(
+			path,
+			JSON.stringify({ ...card, sources: [{ ...source, kind: "orginal" }] }),
+		);
+		commit();
+		expect(review()).toMatchObject({ status: 1, output: "", summary: "" });
+		expect(check("--history", base)).not.toBe(0);
+		writeFileSync(path, JSON.stringify({ ...card, publishedOn: undefined }));
+		commit();
+		const waiting = review();
+		expect(waiting).toMatchObject({ status: 0, output: "ready=false" });
+		expect(waiting.summary).toContain("publishedOn");
+		expect(waiting.summary).not.toContain("facts");
+		expect(check("--history", base)).toBe(1);
+		writeFileSync(path, JSON.stringify(card));
+		commit();
+		expect(review()).toMatchObject({ status: 0, output: "ready=true" });
+		expect(check("--history", base)).toBe(0);
+		writeFileSync(
+			path,
+			JSON.stringify({
+				...draft,
+				summary: `${draft.summary} `,
+				organizations: { name: organization.name },
+				sources: [{ url: "https://Synthetic.test/aviso" }],
+				impactInChile: undefined,
+				publishedOn: "2026-02-30",
+			}),
+		);
+		commit();
+		expect(check("--proposal", "--history", base)).not.toBe(0);
+		writeFileSync(path, JSON.stringify(card));
+		commit();
+		expect(check("--history", base)).toBe(0);
 		writeFileSync(path, JSON.stringify(draft));
 		commit();
 		expect(check("--proposal", "--history", base)).toBe(0);
-		expect(check("--generate")).not.toBe(0);
 		writeFileSync(path, `{"summary":"Otra",${JSON.stringify(draft).slice(1)}`);
 		expect(check("--proposal")).not.toBe(0);
 		for (const field of Object.keys(draft)) {
@@ -248,6 +563,13 @@ test.runIf(checkout)(
 		}
 		writeFileSync(path, JSON.stringify({ ...proposal, private: true }));
 		expect(check("--proposal")).not.toBe(0);
+		const ambiguous = {
+			...card,
+			sources: [{ ...source, url: "https://synthetic.test/terms&signature" }],
+		};
+		writeFileSync(path, JSON.stringify(ambiguous));
+		expect(() => projectCards({ version: 3, entries: [ambiguous] })).toThrow();
+		expect(check()).not.toBe(0);
 		writeFileSync(
 			path,
 			JSON.stringify({ ...card, webOnlyNote: "Solo para la web" }),
@@ -257,27 +579,21 @@ test.runIf(checkout)(
 			path,
 			JSON.stringify({ ...card, facts: card.facts.slice(1) }),
 		);
-		expect(check("--generate")).not.toBe(0);
+		expect(check()).not.toBe(0);
 		writeFileSync(path, JSON.stringify(card));
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		const first = commit();
 		expect(check("--history", base)).toBe(0);
-		const generated = () =>
-			new Map(
-				["manifest.json", "registry.json", "schema.json"].map((name) => [
-					name,
-					readFileSync(join(repo, "v3", name)),
-				]),
-			);
-		const files = generated();
+		const files = new Map([
+			["v3/schema.json", schema],
+			[`fichas/${card.id}.json`, readFileSync(path)],
+		]);
 		expect(readProduction(files).incidents).toHaveLength(1);
-		rmSync(join(repo, "v3"), { recursive: true });
-		expect(check("--generate")).toBe(0);
-		expect(generated()).toEqual(files);
-		writeFileSync(join(repo, "v3/manifest.json"), "{}");
+		writeFileSync(join(repo, "v3/schema.json"), "{}");
 		expect(check()).not.toBe(0);
-		expect(check("--generate")).toBe(0);
-		files.set("registry.json", Buffer.from("{}"));
+		expect(check("--schema")).toBe(0);
+		expect(readFileSync(join(repo, "v3/schema.json"))).toEqual(schema);
+		files.set("v3/schema.json", Buffer.from("{}"));
 		expect(() => readProduction(files)).toThrow();
 		prepareIsolatedSite(site);
 		writeFileSync(
@@ -299,7 +615,10 @@ test.runIf(checkout)(
 		const read = (path: string) =>
 			readFileSync(join(site, "dist", path), "utf8");
 		const json = (name: string) => JSON.parse(read(`data/v1/${name}.json`));
-		function publish(revision: string, expected: (typeof card)[]) {
+		function publish(
+			revision: string,
+			expected: Pick<typeof card, "id" | "title" | "publishedOn">[],
+		) {
 			expect(build(revision)).toBe(0);
 			const ids = expected.map(({ id }) => id);
 			const incidents = json("incidents");
@@ -337,7 +656,7 @@ test.runIf(checkout)(
 		);
 		const other = join(repo, `fichas/${assessed.id}.json`);
 		writeFileSync(other, JSON.stringify(assessed));
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		const pair = commit();
 		expect(check("--history", base)).not.toBe(0);
 		expect(check("--history", first)).toBe(0);
@@ -350,7 +669,7 @@ test.runIf(checkout)(
 			...source,
 			id: "request",
 			kind: "information_request" as const,
-			url: "https://synthetic.test/request",
+			url: "https://synthetic.test/documentVersion/request",
 			publisher: "Autoridad de prueba",
 			title: "Oficio de solicitud de información",
 			publishedOn: "2026-01-16",
@@ -370,7 +689,7 @@ test.runIf(checkout)(
 			publishedOn: request.publishedOn,
 			organizations: [
 				organization,
-				{ ...organization, id: "additional", name: "Segunda entidad" },
+				{ id: "additional", name: "Segunda entidad" },
 			],
 			sources: [revised, request],
 			figures: [
@@ -393,9 +712,14 @@ test.runIf(checkout)(
 				facts: card.facts.map((claim) => ({ ...claim, sourceId: request.id })),
 			}),
 		);
-		expect(check("--generate")).not.toBe(0);
+		expect(check()).not.toBe(0);
 		writeFileSync(path, JSON.stringify(updated));
-		expect(check("--generate")).not.toBe(0);
+		expect(check()).not.toBe(0);
+		commit();
+		const conflict = review(pair);
+		expect(conflict).toMatchObject({ status: 0, output: "ready=false" });
+		expect(conflict.summary).toContain("fuente compartida");
+		expect(conflict.summary).not.toContain(revised.title);
 		const dependent = {
 			...assessed,
 			sources: [revised],
@@ -403,7 +727,7 @@ test.runIf(checkout)(
 			changes,
 		};
 		writeFileSync(other, JSON.stringify(dependent));
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		const update = commit();
 		expect(check("--history", pair)).toBe(0);
 		const current = publish(update, [updated, dependent]);
@@ -414,19 +738,30 @@ test.runIf(checkout)(
 			organizations: 2,
 			sources: 2,
 		});
+		expect(json("organizations")[0]).toEqual({
+			id: "additional",
+			name: "Segunda entidad",
+			sector: "Sin información",
+		});
+		expect(read("organizaciones/additional/index.html")).not.toContain(
+			"Privada",
+		);
+		expect(readFileSync(page, "utf8")).toContain(request.url);
+		expect(readFileSync(page, "utf8")).not.toContain("revisa la cronología");
 		expect(readFileSync(page, "utf8")).toContain(updated.summary);
 		expect(readFileSync(page, "utf8")).toContain(
 			"Este documento solo acredita la solicitud",
 		);
 		expect(read("rss.xml")).toContain("<category>update</category>");
 		expect(read("atom.xml")).toContain('term="update"');
+		expect(readFileSync(page, "utf8")).toContain("Ficha actualizada el");
 		const correction = {
 			...updated,
 			title: "Aviso corregido",
 			publishedOn: "2026-01-17",
 		};
 		writeFileSync(path, JSON.stringify(correction));
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		commit();
 		expect(check("--history", update)).not.toBe(0);
 		writeFileSync(
@@ -444,21 +779,25 @@ test.runIf(checkout)(
 				],
 			}),
 		);
-		expect(check("--generate")).toBe(0);
+		writeFileSync(path, `\uFEFF${readFileSync(path, "utf8")}`);
+		expect(check()).toBe(0);
 		const second = commit();
 		expect(check("--history", update)).toBe(0);
 		expect(build(first)).not.toBe(0);
 		publish(second, [correction, dependent]);
 		const history = `organizaciones/${organization.id}/index.html`;
-		for (const route of ["index.html", history]) {
+		for (const route of ["index.html", "brechas/index.html", history]) {
 			expect(read(route)).toContain(correction.title);
 			expect(read(route)).toContain(dependent.title);
+			expect(read(route)).toContain("Ficha corregida el");
+			expect(read(route)).toContain("Ficha actualizada el");
 		}
+		expect(readFileSync(page, "utf8")).toContain("Ficha corregida el");
 		expect(read("rss.xml")).toContain("<category>correction</category>");
 		expect(read("atom.xml")).toContain('term="correction"');
 		expect(readFileSync(page, "utf8")).toContain("Error de transcripción");
 		rmSync(path);
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		const single = commit();
 		expect(check("--history", second)).toBe(0);
 		publish(single, [dependent]);
@@ -470,7 +809,7 @@ test.runIf(checkout)(
 		expect(json("sources")).toHaveLength(1);
 		expect(json("organizations")).toHaveLength(1);
 		rmSync(other);
-		expect(check("--generate")).toBe(0);
+		expect(check()).toBe(0);
 		const last = commit();
 		expect(check("--history", single)).toBe(0);
 		publish(last, []);
@@ -481,18 +820,42 @@ test.runIf(checkout)(
 		expect(readFileSync(join(site, "dist/registro.txt"), "utf8").trim()).toBe(
 			last,
 		);
+		mkdirSync(join(repo, "fichas"), { recursive: true });
+		writeFileSync(path, JSON.stringify(card));
+		commit();
+		expect(check("--history", last)).not.toBe(0);
+		const restored = { ...card, publishedOn: "2026-01-18" };
+		const { id, ...returned } = restored;
+		writeFileSync(path, JSON.stringify(returned));
+		const reinstated = commit();
+		expect(check("--history", last)).toBe(0);
+		publish(reinstated, [restored]);
+		expect(readFileSync(page, "utf8")).toContain("Ficha publicada el");
+		expect(readFileSync(page, "utf8")).not.toContain("Error de transcripción");
 		git("switch", "-q", "-c", "parallel-proposal", base);
 		mkdirSync(join(repo, "fichas"), { recursive: true });
 		const parallel = join(repo, `fichas/${assessed.id}.json`);
-		writeFileSync(parallel, JSON.stringify({ ...proposal, id: assessed.id }));
+		writeFileSync(parallel, JSON.stringify(assessed));
 		commit();
+		expect(check("--history", base)).toBe(0);
 		git("merge", "-q", "--no-edit", first);
 		expect(check("--proposal", "--history", first)).toBe(0);
-		expect(check("--history", first)).not.toBe(0);
-		writeFileSync(parallel, JSON.stringify(assessed));
-		expect(check("--generate")).toBe(0);
-		commit();
 		expect(check("--history", first)).toBe(0);
+		expect(check("--history", base)).not.toBe(0);
+		rmSync(path);
+		commit();
+		expect(check("--history", first)).not.toBe(0);
+		writeFileSync(path, JSON.stringify(card));
+		writeFileSync(
+			parallel,
+			JSON.stringify({
+				...assessed,
+				changes,
+				publishedOn: request.publishedOn,
+			}),
+		);
+		commit();
+		expect(check("--history", first)).not.toBe(0);
 	},
 	120000,
 );

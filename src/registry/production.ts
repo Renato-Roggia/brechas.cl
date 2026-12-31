@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "astro/zod";
 import {
+	byId,
 	newestFirst,
 	type PublicRegistry,
 	type PublicRisk,
@@ -14,17 +15,20 @@ import { changeSchema } from "../domain/schemas/transparency.ts";
 import { digest } from "./contract.ts";
 
 const schemaDigest =
-	"09aab9f95c129f90b44e93b2bffc11bd85cca8497fdcf29c297da3aee33180f6";
-const date = z.iso.date().refine((value) => !value.startsWith("0000"));
+	"8896e946fd4dd36dde093127c46d7cc69365dacd1ee3122296bb574df3edf3f1";
+const date = z.iso.date().refine((value) => !value.startsWith("0"));
 const source = sourceSchema.omit({ documentVersion: true }).extend({
 	publishedOn: date,
-	url: sourceSchema.shape.url.refine(
-		(value) =>
+	url: sourceSchema.shape.url.refine((value) => {
+		const url = URL.parse(value);
+		return (
+			url !== null &&
 			value.startsWith("https://") &&
-			URL.parse(value)?.href === value &&
-			!URL.parse(value)?.port &&
-			!/[?#;%]/.test(value),
-	),
+			(url.href === value || url.origin === value) &&
+			!url.port &&
+			!/[?#;%&]/.test(value)
+		);
+	}),
 });
 const card = z.strictObject({
 	id,
@@ -32,7 +36,15 @@ const card = z.strictObject({
 	summary: text,
 	impactInChile: text,
 	publishedOn: date,
-	organizations: z.array(organizationSchema).min(1),
+	organizations: z
+		.array(
+			organizationSchema.partial({
+				sector: true,
+				ownership: true,
+				country: true,
+			}),
+		)
+		.min(1),
 	sources: z.array(source).min(1),
 	facts: z.array(z.strictObject({ fact: factSchema, sourceId: id })),
 	uncertainty: text.optional(),
@@ -54,7 +66,7 @@ const card = z.strictObject({
 			exposureSourceIds: z.array(id).min(1),
 		})
 		.optional(),
-	changes: z.array(changeSchema).optional(),
+	changes: z.array(changeSchema.extend({ date })).optional(),
 });
 
 function ensure(ok: unknown): asserts ok {
@@ -104,7 +116,7 @@ export function projectCards(input: unknown): PublicRegistry {
 	ensure(isDeepStrictEqual(input, snapshot));
 	const organizations = new Map<
 		string,
-		PublicRegistry["organizations"][number]
+		z.infer<typeof card>["organizations"][number]
 	>();
 	const sources = new Map<string, PublicRegistry["sources"][number]>();
 	const incidents: PublicRegistry["incidents"] = [];
@@ -170,7 +182,10 @@ export function projectCards(input: unknown): PublicRegistry {
 			uncertainty: entry.uncertainty,
 			recommendedActions: entry.recommendedActions,
 			organizationIds: references(entry.organizations, organizations),
-			sourceIds: references(entry.sources, sources),
+			sourceIds: references(
+				entry.sources.map((item) => ({ ...item, url: new URL(item.url).href })),
+				sources,
+			),
 			verification: "verified",
 			facts,
 			dataCategories,
@@ -189,25 +204,36 @@ export function projectCards(input: unknown): PublicRegistry {
 		new Set([...sources.values()].map((s) => s.url)).size === sources.size,
 	);
 	return {
-		organizations: [...organizations.values()],
-		sources: [...sources.values()],
+		organizations: [...organizations.values()]
+			.map((item) => ({
+				...item,
+				sector: item.sector ?? "Sin información",
+				country: item.country ?? "Sin información",
+			}))
+			.sort(byId),
+		sources: [...sources.values()].sort(byId),
 		incidents: incidents.sort(newestFirst),
 	};
 }
 
 export function readProduction(files: Map<string, Buffer>): PublicRegistry {
-	const schema = files.get("schema.json");
-	const data = files.get("registry.json");
-	const manifest = files.get("manifest.json");
-	ensure(schema && data && manifest && digest(schema) === schemaDigest);
-	const expected = {
-		version: 3,
-		files: { "registry.json": digest(data), "schema.json": schemaDigest },
-	};
-	ensure(
-		manifest.equals(Buffer.from(`${JSON.stringify(expected, null, 2)}\n`)),
-	);
-	const snapshot = JSON.parse(data.toString());
-	ensure(data.equals(Buffer.from(`${JSON.stringify(snapshot, null, 2)}\n`)));
-	return projectCards(snapshot);
+	const schema = files.get("v3/schema.json");
+	ensure(schema && digest(schema) === schemaDigest);
+	const entries = [];
+	for (const path of [...files.keys()].sort()) {
+		if (path === "v3/schema.json") continue;
+		const match = /^fichas\/([a-z0-9-]+)\.json$/.exec(path);
+		const bytes = files.get(path);
+		ensure(match && bytes && bytes.length <= 65536);
+		const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+		const entry = JSON.parse(raw);
+		const compact = raw.replace(
+			/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\s+/g,
+			(part) => part.trim().replace(/\.0+$/, ""),
+		);
+		ensure(compact === JSON.stringify(entry));
+		ensure(entry && (!Object.hasOwn(entry, "id") || entry.id === match[1]));
+		entries.push({ ...entry, id: match[1] });
+	}
+	return projectCards({ version: 3, entries });
 }

@@ -1,6 +1,6 @@
 # Política de transparencia editorial
 
-**Vigente en la versión 0.5.** El registro oficial está vacío. No recibimos denuncias ni solicitudes personales de rectificación. La publicación de fichas oficiales y la activación de canales privados requieren autorización humana previa.
+La colección oficial incluye solo las fichas incorporadas a [la rama principal de registro](https://github.com/brechas-cl/registro/tree/main). La [apertura del sitio](roadmap.md#condiciones-de-apertura) se decide por separado. No recibimos denuncias ni solicitudes personales de rectificación. La publicación de fichas oficiales y la activación de canales privados requieren autorización humana previa.
 
 Una [propuesta comunitaria](roadmap.md#investigación-abierta) es pública desde el primer mensaje. Puede partir de una noticia pendiente de verificación. Queda fuera del registro oficial y de los recuentos. La [moderación de registro](https://github.com/brechas-cl/registro/blob/main/SECURITY.md#moderación) debe limitar de inmediato cualquier exposición en la conversación aunque nunca se publique la ficha.
 
@@ -11,7 +11,7 @@ Una [propuesta comunitaria](roadmap.md#investigación-abierta) es pública desde
 - **Corrección:** enmendamos un error. **Actualización:** incorporamos nuevos antecedentes. En ambos casos registramos fecha, motivo y alcance sin reproducir datos suprimidos y renovamos las tres decisiones antes de difundir la nueva versión.
 - **Retiro preventivo:** suspendemos la difusión mientras evaluamos una solicitud de corrección o un riesgo. Si hay exposición personal, retiramos la ficha de inmediato, sin esperar el cierre de la revisión ni la preparación de un aviso.
 - **Retiro definitivo:** tras evaluar los antecedentes, decidimos poner fin a la difusión de la ficha. En ambos tipos de retiro aplicamos el [procedimiento de retiro](registro.md#cómo-retirar-la-autorización) a todas las salidas y cachés bajo nuestro control.
-- **Republicación:** para volver a difundir una ficha retirada, incluso sin cambios, registramos el motivo y la nueva fecha de publicación y repetimos las tres decisiones. No basta con restaurar una versión anterior.
+- **Republicación:** para volver a difundir una ficha retirada, incluso sin cambios, registramos el motivo y la nueva fecha de publicación y repetimos las tres decisiones. El retiro y el regreso se documentan en los commits del registro. El sitio muestra la versión vigente en la misma dirección, sin recuperar el contenido retirado.
 
 ## Qué se puede divulgar
 
